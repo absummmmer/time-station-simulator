@@ -282,6 +282,9 @@
           marker1000: makeToneBuffer(1000, 800, WWV_LEVELS.pulse),
           marker1200: makeToneBuffer(1200, 800, WWV_LEVELS.pulse),
           marker1500: makeToneBuffer(1500, 800, WWV_LEVELS.pulse),
+          codeZero: makeToneBuffer(100, 170, WWV_LEVELS.code),
+          codeOne: makeToneBuffer(100, 470, WWV_LEVELS.code),
+          codeMarker: makeToneBuffer(100, 770, WWV_LEVELS.code),
         };
       }
 
@@ -391,25 +394,8 @@
           for (const kind of ['tone', 'code', 'announce', 'ident']) {
             const node = ctx.createGain();
             node.gain.value = wwvAdjustments[station][kind];
-            if (kind === 'announce') {
+            if (kind === 'announce' || kind === 'ident') {
               node.connect(voiceHighpass);
-            } else if (kind === 'ident') {
-              // The ID recordings contain 1000/1200 Hz second pulses and a
-              // 1500 Hz minute marker at WWV minute 0. Strong narrow notches
-              // remove those recorded carriers before the voice is mixed.
-              let tail = node;
-              const notchFreqs = station === 'wwv'
-                ? [1000, 1000, 1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500]
-                : [1200, 1200, 1200, 1200, 1200, 1200];
-              for (const notchHz of notchFreqs) {
-                const notch = ctx.createBiquadFilter();
-                notch.type = 'notch';
-                notch.frequency.value = notchHz;
-                notch.Q.value = 30;
-                tail.connect(notch);
-                tail = notch;
-              }
-              tail.connect(voiceHighpass);
             } else {
               node.connect(parent);
             }
@@ -720,6 +706,11 @@
           buffer = wwvBuffers && wwvBuffers[ev.generatedPulse];
           duration = buffer ? buffer.duration : 0;
           gain = Number.isFinite(ev.gain) ? Math.max(0, ev.gain) : 1;
+        } else if (ev.generatedCode) {
+          const key = `code${ev.generatedCode.charAt(0).toUpperCase()}${ev.generatedCode.slice(1)}`;
+          buffer = wwvBuffers && wwvBuffers[key];
+          duration = buffer ? buffer.duration : 0;
+          category = 'code';
         } else if (ev.ident) {
           buffer = wwvIdentBuffers[config.prefix];
           duration = (ev.durationMs || (buffer ? buffer.duration * 1000 : 0)) / 1000;

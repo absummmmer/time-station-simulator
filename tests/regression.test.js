@@ -125,11 +125,25 @@ function json(value) {
     event => event.station === 'wwv' && String(event.generatedPulse || '').startsWith('pulse'),
   ).length;
   const wwvIdentCodes = wwvIdentEvents.filter(
-    event => event.station === 'wwv' && String(event.spriteKey || '').startsWith('digital_'),
-  ).length;
+    event => event.station === 'wwv' && event.generatedCode,
+  );
   check('muted station ID keeps second pulses',
-    wwvIdentPulses > 40 && wwvIdentCodes > 40,
-    JSON.stringify({ wwvIdentPulses, wwvIdentCodes }));
+    wwvIdentPulses > 40 && wwvIdentCodes.length > 40,
+    JSON.stringify({ wwvIdentPulses, wwvIdentCodes: wwvIdentCodes.length }));
+  const codeZero = wwvIdentCodes.find(event => event.generatedCode === 'zero');
+  const codeOne = wwvIdentCodes.find(event => event.generatedCode === 'one');
+  const codeMarker = wwvIdentCodes.find(event => event.generatedCode === 'marker');
+  check('BCD uses 170/470/770 ms bursts after 30 ms guard',
+    codeZero && codeZero.durationMs === 170
+      && codeOne && codeOne.durationMs === 470
+      && codeMarker && codeMarker.durationMs === 770
+      && wwvIdentCodes.every(event => event.utcMs % 1000 === 30)
+      && wwvIdentCodes.every(event => !event.spriteKey),
+    JSON.stringify({
+      zero: codeZero && [codeZero.utcMs - wwvIdentBase, codeZero.durationMs],
+      one: codeOne && [codeOne.utcMs - wwvIdentBase, codeOne.durationMs],
+      marker: codeMarker && [codeMarker.utcMs - wwvIdentBase, codeMarker.durationMs],
+    }));
   q('wwv_ident_volume').value = '100';
   q('wwv_ident_volume').dispatchEvent(new window.Event('input', { bubbles: true }));
   const wwvFullEvents = window.eval(`buildWWVEvents(${wwvIdentBase}, ${wwvIdentBase + 60000})`);

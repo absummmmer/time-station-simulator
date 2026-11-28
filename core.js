@@ -152,7 +152,7 @@
       return `BF(${String(clampRwmBeatHz(hz)).padStart(4, ' ')}Hz)`;
     }
     const wwvIdentDurations = { h: 0, v: 0 };
-    const wwvIdentFallbackDurations = { h: 38269, v: 33306 };
+    const wwvIdentFallbackDurations = { h: 38376, v: 33480 };
     let ut1DetailMode = false;
     let isRunning = false;
     let localOffset = 0;
@@ -612,6 +612,10 @@
       code: 0.28,
       voice: 0.42,
     };
+    // NIST SP 432: the 100 Hz BCD burst starts 30 ms after the second pulse
+    // and is 170/470/770 ms long (not 200/500/800).
+    const WWV_CODE_START_MS = 30;
+    const WWV_CODE_DURATIONS = Object.freeze({ one: 470, zero: 170, marker: 770 });
 
     const SETTINGS_STORAGE_KEY = 'bpm_simulator_settings';
     const SettingsStore = {
@@ -2545,6 +2549,12 @@
       events.push({ station, spriteKey, utcMs, ...extra });
     }
 
+    function pushWWVCode(events, station, kind, utcMs) {
+      const durationMs = WWV_CODE_DURATIONS[kind];
+      if (!durationMs) return;
+      events.push({ station, generatedCode: kind, utcMs, durationMs });
+    }
+
     function buildWWVVoiceClips(config, minuteStart) {
       const date = new Date(minuteStart);
       let nextMinute = date.getUTCMinutes() + 1;
@@ -2655,7 +2665,7 @@
           for (let second = 1; second < 60; second += 1) {
             const kind = digitalCode[second - 1];
             if (!kind) continue;
-            pushWWVEvent(events, stationId, `digital_${kind}`, minuteStart + second * 1000);
+            pushWWVCode(events, stationId, kind, minuteStart + second * 1000 + WWV_CODE_START_MS);
           }
 
           for (const clip of voiceClips) {
