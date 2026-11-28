@@ -370,10 +370,49 @@
         wwvAdjustNodes = { wwv: {}, wwvh: {} };
         for (const station of ['wwv', 'wwvh']) {
           const parent = station === 'wwv' ? wwvGain : wwvhGain;
+          const pulseHz = (WWV_STATIONS[station] && WWV_STATIONS[station].pulseHz) || 1000;
+          const voiceHighpass = ctx.createBiquadFilter();
+          voiceHighpass.type = 'highpass';
+          voiceHighpass.frequency.value = 150;
+          voiceHighpass.Q.value = 0.7;
+          const voiceLowpass = ctx.createBiquadFilter();
+          voiceLowpass.type = 'lowpass';
+          voiceLowpass.frequency.value = 8000;
+          voiceLowpass.Q.value = 0.7;
+          const voiceCompressor = ctx.createDynamicsCompressor();
+          voiceCompressor.threshold.value = -28;
+          voiceCompressor.knee.value = 12;
+          voiceCompressor.ratio.value = 4;
+          voiceCompressor.attack.value = 0.005;
+          voiceCompressor.release.value = 0.15;
+          voiceHighpass.connect(voiceLowpass);
+          voiceLowpass.connect(voiceCompressor);
+          voiceCompressor.connect(parent);
           for (const kind of ['tone', 'code', 'announce', 'ident']) {
             const node = ctx.createGain();
             node.gain.value = wwvAdjustments[station][kind];
-            node.connect(parent);
+            if (kind === 'announce') {
+              node.connect(voiceHighpass);
+            } else if (kind === 'ident') {
+              // The ID recordings contain 1000/1200 Hz second pulses and a
+              // 1500 Hz minute marker at WWV minute 0. Strong narrow notches
+              // remove those recorded carriers before the voice is mixed.
+              let tail = node;
+              const notchFreqs = station === 'wwv'
+                ? [1000, 1000, 1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500]
+                : [1200, 1200, 1200, 1200, 1200, 1200];
+              for (const notchHz of notchFreqs) {
+                const notch = ctx.createBiquadFilter();
+                notch.type = 'notch';
+                notch.frequency.value = notchHz;
+                notch.Q.value = 30;
+                tail.connect(notch);
+                tail = notch;
+              }
+              tail.connect(voiceHighpass);
+            } else {
+              node.connect(parent);
+            }
             wwvAdjustNodes[station][kind] = node;
           }
         }

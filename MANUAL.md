@@ -497,9 +497,10 @@ the second pulse. The ↺ to the right of the station title restores BCD, tone,
 announcement voice, and station ID to 100%.
 
 The WWV/WWVH station-ID recordings contain their own second pulses/minute
-markers. Playback fades the recorded pulses in with the station-ID volume and
-fills the remaining proportion with generated pulses and markers, so the final
-pulse level is independent of the station-ID volume.
+markers. Playback applies cascaded narrow notches to the ID source to suppress
+those recorded carriers, then a high-pass/low-pass and compressor for the
+voice; the second pulses are always generated independently, so the final pulse
+level does not change with the station-ID volume.
 
 #### RWM
 

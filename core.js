@@ -2614,10 +2614,6 @@
           const identDuration = base === 'ident'
             ? (wwvIdentDurations[prefix] || 0)
             : 0;
-          // The ID recording contains its own second pulses. Crossfade our
-          // generated pulses against them using the ID volume, so the pulse
-          // level stays constant instead of stacking two copies.
-          const identGain = Math.max(0, 1 - (wwvAdjustments[stationId].ident || 0));
           const voiceClips = buildWWVVoiceClips(config, minuteStart);
           const voiceStart = voiceClips.length ? voiceClips[0].startMs : Infinity;
           const lastVoiceClip = voiceClips[voiceClips.length - 1];
@@ -2635,20 +2631,17 @@
           }
 
           const marker = minute === 0 ? 'marker1500' : `marker${config.pulseHz}`;
-          pushWWVPulse(events, stationId, marker, minuteStart,
-            identDuration > 0 ? { gain: identGain } : {});
+          pushWWVPulse(events, stationId, marker, minuteStart);
 
           // Station-ID recordings include the station's own second pulses.
-          // Generated pulses crossfade with those recorded pulses through the
-          // ID volume, so any ID level yields the same final pulse level.
+          // The audio engine strongly rejects those recorded carriers and we
+          // always generate our own pulses, so the final pulse level is
+          // independent of the ID voice level.
           for (let second = 1; second < 60; second += 1) {
-            const insideIdent = identDuration > 0 && second * 1000 < identDuration;
             if (second !== 29 && second !== 59) {
-              pushWWVPulse(events, stationId, `pulse${config.pulseHz}`, minuteStart + second * 1000,
-                insideIdent ? { gain: identGain } : {});
+              pushWWVPulse(events, stationId, `pulse${config.pulseHz}`, minuteStart + second * 1000);
               if (doubledSeconds.has(second)) {
-                pushWWVPulse(events, stationId, `pulse${config.pulseHz}`, minuteStart + second * 1000 + 100,
-                  insideIdent ? { gain: identGain } : {});
+                pushWWVPulse(events, stationId, `pulse${config.pulseHz}`, minuteStart + second * 1000 + 100);
               }
             }
             if (base !== '0' && base !== 'ident' && second <= 44) {

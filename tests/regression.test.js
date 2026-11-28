@@ -147,9 +147,9 @@ function json(value) {
     event => event.station === 'wwv' && event.generatedPulse
       && event.utcMs === wwvIdentBase + 1000,
   );
-  check('station ID pulses crossfade by volume',
-    mutedInsidePulse && mutedInsidePulse.gain === 1
-      && fullInsidePulse && fullInsidePulse.gain === 0,
+  check('station ID pulses are generated independently',
+    mutedInsidePulse && mutedInsidePulse.gain === undefined
+      && fullInsidePulse && fullInsidePulse.gain === undefined,
     JSON.stringify({ mutedGain: mutedInsidePulse && mutedInsidePulse.gain, fullGain: fullInsidePulse && fullInsidePulse.gain }));
   check('settings URL config round-trips',
     (() => {
