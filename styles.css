@@ -1098,8 +1098,8 @@
 
     @media (max-width: 640px) {
       #propagation_frame {
-        height: min(66vh, 460px);
-        min-height: 320px;
+        height: clamp(340px, calc(100vw - 16px), 460px);
+        min-height: 340px;
       }
     }
 
