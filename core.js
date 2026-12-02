@@ -867,8 +867,8 @@
         };
         if (Number.isFinite(lat) && Number.isFinite(lon)) {
           config.propagation.receiver = {
-            lat: Math.max(-90, Math.min(90, lat)),
-            lon: ((lon + 180) % 360 + 360) % 360 - 180,
+            lat: Math.round(Math.max(-90, Math.min(90, lat)) * 10) / 10,
+            lon: Math.round((((lon + 180) % 360 + 360) % 360 - 180) * 10) / 10,
           };
         }
       }
@@ -937,8 +937,8 @@
         };
         if (Number.isFinite(lat) && Number.isFinite(lon)) {
           window.bpmPropagationUrlConfig.receiver = {
-            lat: Math.max(-90, Math.min(90, lat)),
-            lon: ((lon + 180) % 360 + 360) % 360 - 180,
+            lat: Math.round(Math.max(-90, Math.min(90, lat)) * 10) / 10,
+            lon: Math.round((((lon + 180) % 360 + 360) % 360 - 180) * 10) / 10,
           };
         }
       }

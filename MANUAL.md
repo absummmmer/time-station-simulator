@@ -537,7 +537,10 @@ the sprite, so the final pulse level does not change with the station-ID volume.
   and the feature has no effect. Checking it reveals and enables the area.
 - Drag the centre or click a station to choose a receiver; the two lower-left
   fields allow exact coordinates, and the lower-right 📌 requests the current
-  location.
+  location. Receiver coordinates from input, dragging, locating, or a restored
+  link are always rounded to one decimal to reduce location precision and
+  privacy exposure. Station positions keep four decimals internally so a
+  selected point cannot coincide exactly with a station.
 - The `Q` control below the map sets the distance-attenuation scale
   (1%–30%, default 10%). Hold `🎚` without releasing to open a vertical slider
   above the button; drag up/down to change Q while its current value is shown.

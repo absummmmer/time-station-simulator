@@ -296,10 +296,10 @@
   const STATION_HIT_PX = 18;
 
   const STATIONS = {
-    bpm: { label: 'BPM', lat: 34.95, lon: 109.55, color: 'var(--bpm)' },
-    wwv: { label: 'WWV', lat: 40.68, lon: -105.04, color: 'var(--wwv)' },
-    wwvh: { label: 'WWVH', lat: 21.98, lon: -159.76, color: 'var(--wwvh)' },
-    rwm: { label: 'RWM', lat: 56.73, lon: 37.63, color: 'var(--rwm)' },
+    bpm: { label: 'BPM', lat: 34.9489, lon: 109.5430, color: 'var(--bpm)' },
+    wwv: { label: 'WWV', lat: 40.6810, lon: -105.0410, color: 'var(--wwv)' },
+    wwvh: { label: 'WWVH', lat: 21.9820, lon: -159.7620, color: 'var(--wwvh)' },
+    rwm: { label: 'RWM', lat: 56.7333, lon: 37.6333, color: 'var(--rwm)' },
   };
   const STATION_KEYS = ['bpm', 'wwv', 'wwvh', 'rwm'];
   // Natural Earth 1:110m land outlines, simplified for this preview.
@@ -331,6 +331,7 @@
     while (out < -180) out += 360;
     return out;
   }
+  function roundCoordinate(v) { return Math.round(v * 10) / 10; }
   function toRad(v) { return v * DEG; }
   function toDeg(v) { return v / DEG; }
   function toVec(lat, lon) {
@@ -632,13 +633,13 @@
   }
 
   function setPlaceholders() {
-    latInput.placeholder = receiver.lat.toFixed(2);
-    lonInput.placeholder = receiver.lon.toFixed(2);
+    latInput.placeholder = receiver.lat.toFixed(1);
+    lonInput.placeholder = receiver.lon.toFixed(1);
   }
 
   function syncInputsTo(source) {
-    if (document.activeElement !== latInput) latInput.value = source.lat.toFixed(2);
-    if (document.activeElement !== lonInput) lonInput.value = source.lon.toFixed(2);
+    if (document.activeElement !== latInput) latInput.value = source.lat.toFixed(1);
+    if (document.activeElement !== lonInput) lonInput.value = source.lon.toFixed(1);
   }
 
   function blurCoordinateInputs() {
@@ -655,7 +656,7 @@
     const number = Number(raw);
     if (!Number.isFinite(number)) return;
     const clamped = Math.max(-maxAbs, Math.min(maxAbs, number));
-    input.value = clamped.toFixed(2);
+    input.value = clamped.toFixed(1);
   }
 
   function commitCoordinateText() {
@@ -676,8 +677,8 @@
   }, true);
 
   function confirmCandidate() {
-    receiver.lat = view.lat;
-    receiver.lon = view.lon;
+    receiver.lat = roundCoordinate(clampLat(view.lat));
+    receiver.lon = roundCoordinate(wrapLon(view.lon));
     editing = false;
     setPlaceholders();
     syncInputsTo(receiver);
@@ -705,14 +706,16 @@
     const token = animationToken;
     const startLat = view.lat;
     const startLon = view.lon;
-    const deltaLon = ((target.lon - startLon + 540) % 360) - 180;
+    const targetLat = roundCoordinate(clampLat(target.lat));
+    const targetLon = roundCoordinate(wrapLon(target.lon));
+    const deltaLon = ((targetLon - startLon + 540) % 360) - 180;
     const start = performance.now();
     const duration = 340;
     const step = (now) => {
       if (token !== animationToken) return;
       const raw = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - raw, 3);
-      view.lat = startLat + (target.lat - startLat) * eased;
+      view.lat = raw >= 1 ? targetLat : startLat + (targetLat - startLat) * eased;
       view.lon = wrapLon(startLon + deltaLon * eased);
       syncInputsTo(view);
       render();
@@ -750,7 +753,11 @@
       && event.target.closest('[data-center-hit]'));
     const station = !atCenter && !editing ? stationHit(event) : null;
     const wasEditing = editing;
-    if (atCenter && !editing) editing = true;
+    if (atCenter) {
+      view.lat = roundCoordinate(view.lat);
+      view.lon = roundCoordinate(view.lon);
+      if (!editing) editing = true;
+    }
 
     dragging = true;
     dragStart = {
@@ -791,7 +798,11 @@
     const degPerPx = 0.14 * (600 / Math.max(1, rect.width));
     view.lat = clampLat(dragStart.lat + dy * degPerPx);
     view.lon = wrapLon(dragStart.lon - dx * degPerPx);
-    if (dragStart.mode === 'center') editing = true;
+    if (dragStart.mode === 'center') {
+      view.lat = roundCoordinate(view.lat);
+      view.lon = roundCoordinate(view.lon);
+      editing = true;
+    }
     syncInputsTo(view);
     scheduleRender();
     event.preventDefault();
@@ -855,15 +866,15 @@
     const latText = latInput.value.trim();
     const lonText = lonInput.value.trim();
     if (!latText || !lonText) return;
-    if (coordinatePrecision(latText) < 2 || coordinatePrecision(lonText) < 2) return;
+    if (coordinatePrecision(latText) < 1 || coordinatePrecision(lonText) < 1) return;
     const lat = Number(latText);
     const lon = Number(lonText);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90) {
       return;
     }
     animationToken += 1;
-    view.lat = clampLat(lat);
-    view.lon = wrapLon(lon);
+    view.lat = roundCoordinate(clampLat(lat));
+    view.lon = roundCoordinate(wrapLon(lon));
     editing = true;
     scheduleRender();
   }
@@ -904,8 +915,8 @@
         animationToken += 1;
         editing = true;
         const target = {
-          lat: clampLat(pos.coords.latitude),
-          lon: wrapLon(pos.coords.longitude),
+          lat: roundCoordinate(clampLat(pos.coords.latitude)),
+          lon: roundCoordinate(wrapLon(pos.coords.longitude)),
         };
         animateViewTo(target);
       },
@@ -933,8 +944,8 @@
       const lat = Number(receiverConfig.lat);
       const lon = Number(receiverConfig.lon);
       if (Number.isFinite(lat) && Number.isFinite(lon)) {
-        receiver.lat = clampLat(lat);
-        receiver.lon = wrapLon(lon);
+        receiver.lat = roundCoordinate(clampLat(lat));
+        receiver.lon = roundCoordinate(wrapLon(lon));
         view.lat = receiver.lat;
         view.lon = receiver.lon;
       }
@@ -967,8 +978,8 @@
       if (!raw) return;
       const saved = JSON.parse(raw);
       if (Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) {
-        receiver.lat = clampLat(saved.lat);
-        receiver.lon = wrapLon(saved.lon);
+        receiver.lat = roundCoordinate(clampLat(saved.lat));
+        receiver.lon = roundCoordinate(wrapLon(saved.lon));
         view.lat = receiver.lat;
         view.lon = receiver.lon;
       }

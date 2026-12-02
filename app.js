@@ -2217,10 +2217,10 @@ html, body {
     const PROPAGATION_ENABLED_KEY = 'bpm_propagation_enabled_v1';
     const PROPAGATION_Q_KEY = 'bpm_propagation_power_q_v1';
     const PROPAGATION_STATIONS = {
-      bpm: { lat: 34.95, lon: 109.55, powerKw: 100 },
-      wwv: { lat: 40.68, lon: -105.04, powerKw: 10 },
-      wwvh: { lat: 21.98, lon: -159.76, powerKw: 10 },
-      rwm: { lat: 56.73, lon: 37.63, powerKw: 50 },
+      bpm: { lat: 34.9489, lon: 109.5430, powerKw: 100 },
+      wwv: { lat: 40.6810, lon: -105.0410, powerKw: 10 },
+      wwvh: { lat: 21.9820, lon: -159.7620, powerKw: 10 },
+      rwm: { lat: 56.7333, lon: 37.6333, powerKw: 50 },
     };
     const PROPAGATION_ANTIPODE_KM = 20015;
     let propagationSetupDone = false;
@@ -2307,8 +2307,8 @@ html, body {
         if (Number.isFinite(lat) && Number.isFinite(lon)) {
           requestedFrameConfig = requestedFrameConfig || {};
           requestedFrameConfig.receiver = {
-            lat: Math.max(-90, Math.min(90, lat)),
-            lon: ((lon + 180) % 360 + 360) % 360 - 180,
+            lat: Math.round(Math.max(-90, Math.min(90, lat)) * 10) / 10,
+            lon: Math.round((((lon + 180) % 360 + 360) % 360 - 180) * 10) / 10,
           };
         }
         if (['bpm', 'wwv', 'wwvh', 'rwm'].includes(urlConfig.reference)) {
@@ -2330,7 +2330,10 @@ html, body {
           enabled,
           q: floorPercent,
           reference,
-          receiver: receiver ? { lat: Number(receiver.lat), lon: Number(receiver.lon) } : null,
+          receiver: receiver ? {
+            lat: Math.round(Number(receiver.lat) * 10) / 10,
+            lon: Math.round(Number(receiver.lon) * 10) / 10,
+          } : null,
         };
       };
       publishPropagationSettings();
