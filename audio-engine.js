@@ -195,6 +195,7 @@
       const AUDIO_SKEW_LIMIT_PPM = 200;
       const AUDIO_SKEW_GAIN = 0.2;
       let scheduledUntil = 0;
+      let stationTimelineLeadSec = 0;
       const scheduled = new Set();
       let voiceSource = null;
       let voiceMinute = -1;
@@ -211,7 +212,7 @@
       let lastOutputLatencyMs = null;
 
       function utcToAudioTime(utcMs) {
-        return audioAnchor + ((utcMs - utcAnchor) / 1000) * audioTimeScale;
+        return audioAnchor + ((utcMs - utcAnchor) / 1000) * audioTimeScale - stationTimelineLeadSec;
       }
 
       function audioToUtcMs(audioSec) {
@@ -298,6 +299,11 @@
           // Some older/embedded browsers reject an explicit sample rate.
           ctx = new Ctor();
         }
+        // Station events are generated with a fixed pre-roll, then the
+        // per-station DelayNode cancels that pre-roll. This gives the
+        // propagation layer room to move a station earlier than its nominal
+        // schedule without ever using a negative Web Audio delay.
+        stationTimelineLeadSec = typeof ctx.createDelay === 'function' ? 0.1 : 0;
         ctx.onstatechange = () => {
           if (!running) return;
           if (ctx.state !== 'running') {
@@ -366,7 +372,8 @@
           }
           if (typeof ctx.createDelay === 'function') {
             const delay = ctx.createDelay(0.5);
-            delay.delayTime.value = Math.max(0, Math.min(250, propagationAudioDelaysMs[station])) / 1000;
+            const relativeMs = Math.max(-250, Math.min(250, propagationAudioDelaysMs[station]));
+            delay.delayTime.value = Math.max(0, stationTimelineLeadSec + relativeMs / 1000);
             tail.connect(delay);
             delay.connect(masterGain);
             stationDelayNodes[station] = delay;
@@ -771,7 +778,7 @@
                 scheduleWWVBuffered(
                   stationId,
                   identBuffer,
-                  ctx.currentTime + 0.05,
+                  ctx.currentTime + 0.05 + stationTimelineLeadSec,
                   offset,
                   duration,
                   WWV_LEVELS.voice / Math.max(0.01, bufferPeak(identBuffer)),
@@ -793,7 +800,7 @@
               scheduleWWVBuffered(
                 stationId,
                 wwvSpriteBuffer,
-                ctx.currentTime + 0.05,
+                ctx.currentTime + 0.05 + stationTimelineLeadSec,
                 wwvSpriteEntry(active.key)[0] / 1000 + offset,
                 duration,
                 WWV_LEVELS.voice / Math.max(0.01, wwvSpritePeak(active.key)),
@@ -886,7 +893,7 @@
         if (offset >= 20) return;
         const when = secOfMinute < 40
           ? utcToAudioTime(voiceStart)
-          : ctx.currentTime + 0.05;
+          : ctx.currentTime + 0.05 + stationTimelineLeadSec;
         if (when < ctx.currentTime + 0.005) return;
         const src = ctx.createBufferSource();
         src.buffer = voiceBuffer;
@@ -1148,6 +1155,7 @@
         rwmGain = null;
         stationPanners = null;
         stationDelayNodes = null;
+        stationTimelineLeadSec = 0;
         wwvAdjustNodes = null;
         rwmAdjustNodes = null;
         pulseGain = null;
@@ -1284,7 +1292,8 @@
         for (const station of ['bpm', 'wwv', 'wwvh', 'rwm']) {
           const delay = stationDelayNodes[station];
           if (!delay) continue;
-          const seconds = Math.max(0, Math.min(250, propagationAudioDelaysMs[station])) / 1000;
+          const relativeMs = Math.max(-250, Math.min(250, propagationAudioDelaysMs[station]));
+          const seconds = Math.max(0, stationTimelineLeadSec + relativeMs / 1000);
           delay.delayTime.setTargetAtTime(seconds, ctx.currentTime, 0.02);
         }
       }

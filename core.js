@@ -121,7 +121,7 @@
       for (const station of ['bpm', 'wwv', 'wwvh', 'rwm']) {
         const value = Number(map[station]);
         propagationAudioDelaysMs[station] = Number.isFinite(value)
-          ? Math.max(0, Math.min(250, value))
+          ? Math.max(-250, Math.min(250, value))
           : 0;
       }
     }

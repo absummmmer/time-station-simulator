@@ -558,9 +558,13 @@ the sprite, so the final pulse level does not change with the station-ID volume.
 - Simplified path model: ground wave up to 2000 km with a smooth 2000–2600 km
   transition; 3500 km per F2 hop with a 300 km virtual height, accumulated as
   hypotenuse length and continuously interpolated. RTW echoes are not modeled.
-- With a reference selected, that station has relative delay zero. Web Audio
-  cannot use negative delays, so playback adds one common offset to every station;
-  relative timing between stations is unchanged.
+- With a reference selected, its own signal timing stays unchanged; nearer
+  stations play earlier by the negative relative offset, and farther stations
+  play later. This uses a fixed 100 ms pre-roll: station events are generated
+  100 ms early and each station's DelayNode adds the pre-roll back. The reference
+  adds back the full 100 ms; a nearer station adds back less, so no negative Web
+  Audio delay is needed. With propagation off, all four stations add back the
+  full 100 ms and absolute timing is unchanged.
 
 ## 6. Transmission schedules
 
