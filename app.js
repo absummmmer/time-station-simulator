@@ -2251,8 +2251,8 @@ html, body {
       const reference = raw[nearest];
       const percentages = {};
       for (const station of Object.keys(PROPAGATION_STATIONS)) {
-        const ratio = Math.max(floor, Math.min(1, raw[station] / reference));
-        percentages[station] = Math.max(Math.round(floor * 100), Math.min(100, Math.round(ratio * 100)));
+        const ratio = Math.max(0, Math.min(1, raw[station] / reference));
+        percentages[station] = Math.max(1, Math.min(100, Math.round(ratio * 100)));
       }
       percentages[nearest] = 100;
       return percentages;
@@ -2264,9 +2264,13 @@ html, body {
       const operation = document.getElementById('propagation_operation');
       const toggle = document.getElementById('propagation_enabled');
       const toggleLabel = document.getElementById('propagation_toggle_label');
-      const floor = document.getElementById('propagation_power_floor');
-      const floorValue = document.getElementById('propagation_power_floor_value');
+      const powerControl = document.getElementById('propagation_power_control');
+      const powerCurrent = document.getElementById('propagation_power_current');
       const powerButton = document.getElementById('propagation_power_apply');
+      const powerPopover = document.getElementById('propagation_power_popover');
+      const powerPopoverValue = document.getElementById('propagation_power_popover_value');
+      const powerFill = document.getElementById('propagation_power_fill');
+      const powerThumb = document.getElementById('propagation_power_thumb');
       if (!frame || !operation || !toggle || !toggleLabel) return;
       propagationSetupDone = true;
 
@@ -2282,15 +2286,18 @@ html, body {
           if (Number.isFinite(savedFloor)) floorPercent = Math.max(1, Math.min(30, savedFloor));
         }
       } catch (e) { }
-      if (floor) floor.value = String(floorPercent);
-      if (floorValue) floorValue.textContent = `${floorPercent}%`;
-      if (floor) {
-        floor.addEventListener('input', () => {
-          floorPercent = Math.max(1, Math.min(30, Number(floor.value) || 10));
-          if (floorValue) floorValue.textContent = `${floorPercent}%`;
-          try { localStorage.setItem(PROPAGATION_Q_KEY, String(floorPercent)); } catch (e) { }
-        });
-      }
+
+      const updatePowerDisplay = () => {
+        if (powerCurrent) powerCurrent.textContent = `${floorPercent}%`;
+        if (powerPopoverValue) powerPopoverValue.textContent = `${floorPercent}%`;
+        if (powerButton) {
+          powerButton.setAttribute('aria-valuenow', String(floorPercent));
+          powerButton.setAttribute('aria-valuetext', `${floorPercent}%`);
+        }
+        if (powerFill) powerFill.style.height = `${((floorPercent - 1) / 29) * 100}%`;
+        if (powerThumb) powerThumb.style.top = `${((30 - floorPercent) / 29) * 100}%`;
+      };
+      updatePowerDisplay();
 
       const apply = () => {
         const delays = enabled && lastConfirmedState
@@ -2306,6 +2313,7 @@ html, body {
         toggleLabel.classList.toggle('enabled', enabled);
         operation.classList.toggle('hidden', !enabled);
         operation.setAttribute('aria-hidden', enabled ? 'false' : 'true');
+        if (powerControl) powerControl.classList.toggle('hidden', !enabled);
       };
       syncToggle();
       apply();
@@ -2338,12 +2346,62 @@ html, body {
         apply();
       });
 
-      if (powerButton) {
-        powerButton.addEventListener('click', () => {
-          if (!enabled || !lastConfirmedState || !lastConfirmedState.source) return;
-          const percentages = propagationPowerPercentages(lastConfirmedState.source, floorPercent);
-          applyStationPercentages(percentages);
-        });
+      const applyPowerPreset = () => {
+        if (!enabled || !lastConfirmedState || !lastConfirmedState.source) return;
+        const percentages = propagationPowerPercentages(lastConfirmedState.source, floorPercent);
+        applyStationPercentages(percentages);
+      };
+
+      let powerPointerId = null;
+      let powerStartY = 0;
+      let powerStartQ = floorPercent;
+
+      const positionPowerPopover = () => {
+        if (!powerPopover || !powerButton) return;
+        const rect = powerButton.getBoundingClientRect();
+        const width = powerPopover.offsetWidth || 50;
+        const height = powerPopover.offsetHeight || 160;
+        powerPopover.style.left = `${Math.max(8, Math.min(window.innerWidth - width - 8, rect.left + rect.width / 2 - width / 2))}px`;
+        if (rect.top >= height + 12) {
+          powerPopover.style.top = `${rect.top - 8}px`;
+          powerPopover.style.transform = 'translateY(-100%)';
+        } else {
+          powerPopover.style.top = `${rect.bottom + 8}px`;
+          powerPopover.style.transform = 'none';
+        }
+      };
+
+      if (powerButton && powerPopover) {
+        const beginPowerDrag = (event) => {
+          if (!enabled || event.button !== 0) return;
+          event.preventDefault();
+          powerPointerId = event.pointerId;
+          powerStartY = event.clientY;
+          powerStartQ = floorPercent;
+          powerPopover.classList.remove('hidden');
+          positionPowerPopover();
+          try { powerButton.setPointerCapture(event.pointerId); } catch (e) { }
+        };
+        const movePowerDrag = (event) => {
+          if (powerPointerId === null || event.pointerId !== powerPointerId) return;
+          const next = Math.max(1, Math.min(30, Math.round(powerStartQ + (powerStartY - event.clientY) / 4)));
+          if (next !== floorPercent) {
+            floorPercent = next;
+            updatePowerDisplay();
+          }
+        };
+        const endPowerDrag = (event) => {
+          if (powerPointerId === null || event.pointerId !== powerPointerId) return;
+          powerPointerId = null;
+          powerPopover.classList.add('hidden');
+          try { powerButton.releasePointerCapture(event.pointerId); } catch (e) { }
+          try { localStorage.setItem(PROPAGATION_Q_KEY, String(floorPercent)); } catch (e) { }
+          applyPowerPreset();
+        };
+        powerButton.addEventListener('pointerdown', beginPowerDrag);
+        powerButton.addEventListener('pointermove', movePowerDrag);
+        powerButton.addEventListener('pointerup', endPowerDrag);
+        powerButton.addEventListener('pointercancel', endPowerDrag);
       }
 
       const syncFromFrame = () => {

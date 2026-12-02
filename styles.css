@@ -1091,23 +1091,23 @@
       background: #082f49;
     }
 
-    #propagation_power_row {
+    #propagation_header {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 32px;
+    }
+
+    #propagation_power_control {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
       gap: 8px;
-      min-width: 0;
     }
 
-    #propagation_power_floor {
-      flex: 1;
-      min-width: 0;
-      height: 18px;
-      accent-color: #0e7490;
-      cursor: pointer;
-    }
-
-    #propagation_power_floor_value {
-      min-width: 30px;
+    #propagation_power_current {
+      min-width: 2.4em;
       text-align: right;
       font: 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       color: #cbd5e1;
@@ -1124,10 +1124,66 @@
       font-size: 16px;
       line-height: 28px;
       cursor: pointer;
+      touch-action: none;
+      user-select: none;
     }
 
     #propagation_power_apply:hover {
       background: #0d1c2e;
+    }
+
+    #propagation_power_popover {
+      position: fixed;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      width: 50px;
+      padding: 8px 6px 7px;
+      border: 1px solid #29425d;
+      border-radius: 10px;
+      background: #0b1626;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+      pointer-events: none;
+      touch-action: none;
+    }
+
+    #propagation_power_popover.hidden {
+      display: none;
+    }
+
+    #propagation_power_popover_value {
+      font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #a5f3fc;
+    }
+
+    #propagation_power_track {
+      position: relative;
+      width: 6px;
+      height: 112px;
+      border-radius: 3px;
+      background: #1e293b;
+    }
+
+    #propagation_power_fill {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      border-radius: 3px;
+      background: #0891b2;
+    }
+
+    #propagation_power_thumb {
+      position: absolute;
+      left: 50%;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #e0f2fe;
+      border-radius: 50%;
+      background: #06b6d4;
+      transform: translate(-50%, -50%);
     }
 
     @media (max-width: 640px) {

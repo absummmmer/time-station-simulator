@@ -327,20 +327,27 @@
       </div>
       <div id="settings_section_noise" class="settings-section hidden space-y-3"></div>
       <div id="settings_section_propagation" class="settings-section hidden space-y-3">
-        <label id="propagation_toggle_label">
-          <input id="propagation_enabled" type="checkbox">
-          <span>PATH DELAY</span>
-        </label>
+        <div id="propagation_header">
+          <label id="propagation_toggle_label">
+            <input id="propagation_enabled" type="checkbox">
+            <span>PATH DELAY</span>
+          </label>
+          <div id="propagation_power_control" class="hidden">
+            <span id="propagation_power_current">10%</span>
+            <button id="propagation_power_apply" type="button" aria-label="Adjust and apply relative station volumes"
+              title="Adjust and apply relative station volumes" role="slider"
+              aria-valuemin="1" aria-valuemax="30" aria-valuenow="10">&#127898;</button>
+            <div id="propagation_power_popover" class="hidden">
+              <output id="propagation_power_popover_value">10%</output>
+              <div id="propagation_power_track">
+                <div id="propagation_power_fill"></div>
+                <div id="propagation_power_thumb"></div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div id="propagation_operation" class="hidden space-y-3">
           <iframe id="propagation_frame" src="propagation.html?embed=1" title="Station path delay"></iframe>
-          <div id="propagation_power_row">
-            <span class="text-[10px] font-mono text-gray-500">Q</span>
-            <input id="propagation_power_floor" type="range" min="1" max="30" step="1" value="10"
-              aria-label="Minimum relative volume at the antipode">
-            <output id="propagation_power_floor_value" for="propagation_power_floor">10%</output>
-            <button id="propagation_power_apply" type="button" aria-label="Apply relative station volumes"
-              title="Apply relative station volumes">&#127898;</button>
-          </div>
         </div>
       </div>
       <!-- Local UTC offset -->
