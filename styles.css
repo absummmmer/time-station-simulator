@@ -1060,12 +1060,16 @@
       background: transparent;
     }
 
+    #propagation_frame.hidden {
+      display: none;
+    }
+
     #propagation_toggle_label {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      height: 30px;
-      padding: 0 9px;
+      height: 32px;
+      padding: 0 10px;
       border: 1px solid #29425d;
       background: #111c2d;
       color: #94a3b8;
@@ -1081,19 +1085,10 @@
       accent-color: #0e7490;
     }
 
-    #propagation_toggle_state {
-      min-width: 2.2em;
-      color: #64748b;
-    }
-
     #propagation_toggle_label.enabled {
       border-color: #0e7490;
       color: #a5f3fc;
       background: #082f49;
-    }
-
-    #propagation_toggle_label.enabled #propagation_toggle_state {
-      color: #67e8f9;
     }
 
     @media (max-width: 640px) {

@@ -327,13 +327,10 @@
       </div>
       <div id="settings_section_noise" class="settings-section hidden space-y-3"></div>
       <div id="settings_section_propagation" class="settings-section hidden space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <span class="text-xs font-mono text-gray-400">PATH DELAY</span>
-          <label id="propagation_toggle_label">
-            <input id="propagation_enabled" type="checkbox">
-            <span id="propagation_toggle_state">OFF</span>
-          </label>
-        </div>
+        <label id="propagation_toggle_label">
+          <input id="propagation_enabled" type="checkbox">
+          <span>PATH DELAY</span>
+        </label>
         <iframe id="propagation_frame" src="propagation.html?embed=1" title="Station path delay"></iframe>
       </div>
       <!-- Local UTC offset -->

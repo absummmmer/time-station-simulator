@@ -30,7 +30,7 @@ const { boot } = require('./dom-harness');
       button: !!d.querySelector('[data-settings-tab="propagation"]'),
       section: !!q('settings_section_propagation'),
       enabled: q('propagation_enabled').checked,
-      state: q('propagation_toggle_state').textContent,
+      mapHidden: q('propagation_frame').classList.contains('hidden'),
       iframe: q('propagation_frame').getAttribute('src'),
     },
   };
@@ -46,7 +46,7 @@ const { boot } = require('./dom-harness');
   assert.strictEqual(result.propagation.button, true);
   assert.strictEqual(result.propagation.section, true);
   assert.strictEqual(result.propagation.enabled, false);
-  assert.strictEqual(result.propagation.state, 'OFF');
+  assert.strictEqual(result.propagation.mapHidden, true);
   assert.strictEqual(result.propagation.iframe, 'propagation.html?embed=1');
   const NextAudio = window.NextAudio;
   const zeroDelays = NextAudio.getPropagationDelays();

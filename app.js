@@ -2222,7 +2222,6 @@ html, body {
       const frame = document.getElementById('propagation_frame');
       const toggle = document.getElementById('propagation_enabled');
       const toggleLabel = document.getElementById('propagation_toggle_label');
-      const toggleState = document.getElementById('propagation_toggle_state');
       if (!frame || !toggle || !toggleLabel) return;
       propagationSetupDone = true;
 
@@ -2243,7 +2242,8 @@ html, body {
       const syncToggle = () => {
         toggle.checked = enabled;
         toggleLabel.classList.toggle('enabled', enabled);
-        if (toggleState) toggleState.textContent = enabled ? 'ON' : 'OFF';
+        frame.classList.toggle('hidden', !enabled);
+        frame.setAttribute('aria-hidden', enabled ? 'false' : 'true');
       };
       syncToggle();
       apply();
