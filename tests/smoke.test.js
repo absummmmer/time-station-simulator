@@ -27,15 +27,15 @@ const { boot } = require('./dom-harness');
     balances: [...d.querySelectorAll('[data-station-balance]')].length,
     hasAuditBackToTop: !!q('sync_log_back_to_top'),
     propagation: {
-      button: !!q('settings_propagation'),
-      panelHidden: q('propagation_panel').classList.contains('hidden'),
+      button: !!d.querySelector('[data-settings-tab="propagation"]'),
+      section: !!q('settings_section_propagation'),
       enabled: q('propagation_enabled').checked,
       state: q('propagation_toggle_state').textContent,
       iframe: q('propagation_frame').getAttribute('src'),
     },
   };
   assert.deepStrictEqual(errors, []);
-  assert.deepStrictEqual(result.tabs, ['clock', 'display', 'stations', 'noise']);
+  assert.deepStrictEqual(result.tabs, ['clock', 'display', 'stations', 'propagation', 'noise']);
   assert.strictEqual(result.sections.find(s => s.name === 'clock').children, 3);
   assert.strictEqual(result.sections.find(s => s.name === 'stations').children, 12);
   assert.strictEqual(result.balances, 4);
@@ -44,10 +44,10 @@ const { boot } = require('./dom-harness');
   assert.ok(result.strips.every(s => s.status && s.slider));
   assert.ok(result.hasClock && result.hasUt1 && result.hasLowFreq && result.hasLanguage && result.hasSprite);
   assert.strictEqual(result.propagation.button, true);
-  assert.strictEqual(result.propagation.panelHidden, true);
+  assert.strictEqual(result.propagation.section, true);
   assert.strictEqual(result.propagation.enabled, false);
   assert.strictEqual(result.propagation.state, 'OFF');
-  assert.strictEqual(result.propagation.iframe, 'propagation.html');
+  assert.strictEqual(result.propagation.iframe, 'propagation.html?embed=1');
   const NextAudio = window.NextAudio;
   const zeroDelays = NextAudio.getPropagationDelays();
   NextAudio.applyPropagationDelays({ bpm: 12.5, wwv: 34.25, wwvh: 28.5, rwm: 20.75 });

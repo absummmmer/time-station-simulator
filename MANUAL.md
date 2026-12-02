@@ -529,7 +529,9 @@ the sprite, so the final pulse level does not change with the station-ID volume.
 
 ### 5.5 Propagation delay
 
-- The 🌐 icon in the settings tab row opens a full-screen propagation-path panel.
+- The 🌐 icon in the settings tab row switches to the inline propagation page;
+  the globe is drawn directly on the settings-panel background, not in a separate
+  window.
 - The `PATH DELAY` switch in the top-left is global and defaults to off. When off,
   every station delay is zero and the feature has no effect on the signal.
 - Drag the centre or click a station to choose a receiver; the two lower-left

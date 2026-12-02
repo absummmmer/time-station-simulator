@@ -980,6 +980,7 @@
       const display = document.getElementById('settings_section_display');
       const stations = document.getElementById('settings_section_stations');
       const noise = document.getElementById('settings_section_noise');
+      const propagation = document.getElementById('settings_section_propagation');
       const offset = document.getElementById('clock_offset_section');
       const device = document.getElementById('device_profile_section');
       const dut1 = document.getElementById('dut1_section');
@@ -1001,9 +1002,10 @@
         clock: document.querySelector('[data-settings-tab="clock"]'),
         display: document.querySelector('[data-settings-tab="display"]'),
         stations: document.querySelector('[data-settings-tab="stations"]'),
+        propagation: document.querySelector('[data-settings-tab="propagation"]'),
         noise: document.querySelector('[data-settings-tab="noise"]'),
       };
-      const sections = { clock, display, stations, noise };
+      const sections = { clock, display, stations, propagation, noise };
       const selectTab = (name) => {
         for (const [key, section] of Object.entries(sections)) {
           if (section) section.classList.toggle('hidden', key !== name);
@@ -1047,20 +1049,19 @@
         clock: labels.clock,
         display: labels.display,
         stations: labels.stations,
+        propagation: labels.propagation,
         noise: labels.noise,
       };
       for (const [key, title] of Object.entries(tabTitles)) {
         const button = document.querySelector(`[data-settings-tab="${key}"]`);
-        if (button) button.setAttribute('aria-label', title);
+        if (button) {
+          button.setAttribute('aria-label', title);
+          button.title = title;
+        }
       }
       const copyButton = document.getElementById('settings_copy_url');
       if (copyButton) {
         copyButton.setAttribute('aria-label', language === 'zh' ? '复制设置 URL' : 'Copy settings URL');
-      }
-      const propagationButton = document.getElementById('settings_propagation');
-      if (propagationButton) {
-        propagationButton.setAttribute('aria-label', labels.propagation);
-        propagationButton.title = labels.propagation;
       }
       for (const key of ['bpm', 'wwv', 'wwvh', 'rwm']) {
         const item = document.querySelector(`.station-item[data-station="${key}"]`);
@@ -2218,14 +2219,11 @@ html, body {
 
     function setupPropagationPanel() {
       if (propagationSetupDone) return;
-      const panel = document.getElementById('propagation_panel');
       const frame = document.getElementById('propagation_frame');
       const toggle = document.getElementById('propagation_enabled');
       const toggleLabel = document.getElementById('propagation_toggle_label');
       const toggleState = document.getElementById('propagation_toggle_state');
-      const openButton = document.getElementById('settings_propagation');
-      const closeButton = document.getElementById('propagation_close');
-      if (!panel || !frame || !toggle || !toggleLabel || !openButton) return;
+      if (!frame || !toggle || !toggleLabel) return;
       propagationSetupDone = true;
 
       const zeroDelays = { bpm: 0, wwv: 0, wwvh: 0, rwm: 0 };
@@ -2257,13 +2255,6 @@ html, body {
         apply();
       });
 
-      const open = () => {
-        panel.classList.remove('hidden');
-        try { frame.contentWindow.focus(); } catch (e) { }
-      };
-      const close = () => {
-        panel.classList.add('hidden');
-      };
       const syncFromFrame = () => {
         try {
           const state = frame.contentWindow && frame.contentWindow.propagationPreview;
@@ -2275,11 +2266,6 @@ html, body {
       };
       frame.addEventListener('load', syncFromFrame);
       syncFromFrame();
-      openButton.addEventListener('click', open);
-      if (closeButton) closeButton.addEventListener('click', close);
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !panel.classList.contains('hidden')) close();
-      });
 
       window.addEventListener('message', (event) => {
         if (event.source !== frame.contentWindow) return;
@@ -2291,9 +2277,6 @@ html, body {
           apply();
         }
       });
-
-      if (new URLSearchParams(location.search).get('setup') === 'delay'
-        && (!OBS_MODE || OBS_INTERACTIVE)) open();
     }
 
     // DOMContentLoaded
@@ -2326,8 +2309,11 @@ html, body {
       const urlParams = new URLSearchParams(location.search);
       const allowPanels = !OBS_MODE || OBS_INTERACTIVE;
       const requestedSettings = urlParams.get('settings');
-      if (allowPanels && requestedSettings && ['clock', 'display', 'stations', 'noise'].includes(requestedSettings)) {
+      if (allowPanels && requestedSettings && ['clock', 'display', 'stations', 'propagation', 'noise'].includes(requestedSettings)) {
         openSettingsTab(requestedSettings);
+      }
+      if (allowPanels && urlParams.get('setup') === 'delay') {
+        openSettingsTab('propagation');
       }
       if (allowPanels && urlParams.get('setup') === 'backend') {
         openBackendSetup({ mode: 'edit' });
