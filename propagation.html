@@ -923,6 +923,34 @@
     publishDelayState();
   });
 
+  window.addEventListener('message', (event) => {
+    const data = event.data;
+    if (!data || data.type !== 'station-path-delay-config' || !data.config) return;
+    const config = data.config;
+    animationToken += 1;
+    const receiverConfig = config.receiver;
+    if (receiverConfig) {
+      const lat = Number(receiverConfig.lat);
+      const lon = Number(receiverConfig.lon);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        receiver.lat = clampLat(lat);
+        receiver.lon = wrapLon(lon);
+        view.lat = receiver.lat;
+        view.lon = receiver.lon;
+      }
+    }
+    if (typeof config.reference === 'string') {
+      referenceKey = STATIONS[config.reference] ? config.reference : '';
+      referenceSelect.value = referenceKey;
+    }
+    editing = false;
+    dragging = false;
+    setPlaceholders();
+    syncInputsTo(receiver);
+    render();
+    save();
+  });
+
   function save() {
     try {
       localStorage.setItem('bpm_propagation_preview_v2', JSON.stringify({

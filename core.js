@@ -851,6 +851,27 @@
       }
       const api = typeof getTimeApiBase === 'function' ? getTimeApiBase() : '';
       if (api) config.timeApiBase = api;
+      if (window.bpmPropagationSettings && typeof window.bpmPropagationSettings === 'object') {
+        const source = window.bpmPropagationSettings;
+        const receiver = source.receiver;
+        const lat = Number(receiver && receiver.lat);
+        const lon = Number(receiver && receiver.lon);
+        const reference = ['bpm', 'wwv', 'wwvh', 'rwm'].includes(source.reference)
+          ? source.reference
+          : '';
+        const q = Math.max(1, Math.min(30, Number(source.q) || 10));
+        config.propagation = {
+          enabled: source.enabled === true,
+          q,
+          reference,
+        };
+        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          config.propagation.receiver = {
+            lat: Math.max(-90, Math.min(90, lat)),
+            lon: ((lon + 180) % 360 + 360) % 360 - 180,
+          };
+        }
+      }
       return config;
     }
 
@@ -900,6 +921,27 @@
       // Old or hand-written configs may omit balanceVersion. The settings
       // fields use the current schema; apply it before calling SettingsStore.
       config.balanceVersion = 3;
+      if (config.propagation && typeof config.propagation === 'object') {
+        const source = config.propagation;
+        const receiver = source.receiver;
+        const lat = Number(receiver && receiver.lat);
+        const lon = Number(receiver && receiver.lon);
+        const reference = ['bpm', 'wwv', 'wwvh', 'rwm'].includes(source.reference)
+          ? source.reference
+          : '';
+        const q = Math.max(1, Math.min(30, Number(source.q) || 10));
+        window.bpmPropagationUrlConfig = {
+          enabled: source.enabled === true,
+          q,
+          reference,
+        };
+        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          window.bpmPropagationUrlConfig.receiver = {
+            lat: Math.max(-90, Math.min(90, lat)),
+            lon: ((lon + 180) % 360 + 360) % 360 - 180,
+          };
+        }
+      }
       SettingsStore.apply(config);
       if (typeof config.timeApiBase === 'string' && config.timeApiBase.trim()) {
         const result = setTimeApiBase(config.timeApiBase);

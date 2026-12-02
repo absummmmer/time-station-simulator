@@ -546,6 +546,8 @@ the sprite, so the final pulse level does not change with the station-ID volume.
   receiver does not update volumes automatically; the nearest station is fixed
   at 100%, results are rounded to 1%, and raw power ratios are preserved without
   modeling receiver AGC.
+- The settings 🔗 share link includes the path-delay switch, Q value, reference
+  station, and confirmed receiver coordinates; opening the link restores them.
 - When path delay is enabled, each station row in Station controls shows the
   same absolute path delay as the map, immediately left of the volume value.
   The delay uses one muted blue-grey color and right alignment. Clicking a delay

@@ -2283,6 +2283,10 @@ html, body {
       propagationSetupDone = true;
 
       const zeroDelays = { bpm: 0, wwv: 0, wwvh: 0, rwm: 0 };
+      const urlConfig = window.bpmPropagationUrlConfig && typeof window.bpmPropagationUrlConfig === 'object'
+        ? window.bpmPropagationUrlConfig
+        : null;
+      let requestedFrameConfig = null;
       let enabled = false;
       try { enabled = localStorage.getItem(PROPAGATION_ENABLED_KEY) === '1'; } catch (e) { }
       let lastConfirmedState = null;
@@ -2294,6 +2298,42 @@ html, body {
           if (Number.isFinite(savedFloor)) floorPercent = Math.max(1, Math.min(30, savedFloor));
         }
       } catch (e) { }
+      if (urlConfig) {
+        enabled = urlConfig.enabled === true;
+        floorPercent = Math.max(1, Math.min(30, Number(urlConfig.q) || floorPercent));
+        const receiver = urlConfig.receiver;
+        const lat = Number(receiver && receiver.lat);
+        const lon = Number(receiver && receiver.lon);
+        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          requestedFrameConfig = requestedFrameConfig || {};
+          requestedFrameConfig.receiver = {
+            lat: Math.max(-90, Math.min(90, lat)),
+            lon: ((lon + 180) % 360 + 360) % 360 - 180,
+          };
+        }
+        if (['bpm', 'wwv', 'wwvh', 'rwm'].includes(urlConfig.reference)) {
+          requestedFrameConfig = requestedFrameConfig || {};
+          requestedFrameConfig.reference = urlConfig.reference;
+        }
+        if (requestedFrameConfig) {
+          requestedFrameConfig.reference = requestedFrameConfig.reference || '';
+          try { localStorage.setItem(PROPAGATION_ENABLED_KEY, enabled ? '1' : '0'); } catch (e) { }
+          try { localStorage.setItem(PROPAGATION_Q_KEY, String(floorPercent)); } catch (e) { }
+        }
+      }
+
+      const publishPropagationSettings = () => {
+        const state = lastConfirmedState;
+        const receiver = (state && state.receiver) || (urlConfig && urlConfig.receiver) || null;
+        const reference = state ? (state.reference || '') : ((urlConfig && urlConfig.reference) || '');
+        window.bpmPropagationSettings = {
+          enabled,
+          q: floorPercent,
+          reference,
+          receiver: receiver ? { lat: Number(receiver.lat), lon: Number(receiver.lon) } : null,
+        };
+      };
+      publishPropagationSettings();
 
       const updatePowerDisplay = () => {
         if (powerPopoverValue) powerPopoverValue.textContent = `${floorPercent}%`;
@@ -2303,6 +2343,7 @@ html, body {
         }
         if (powerFill) powerFill.style.height = `${((floorPercent - 1) / 29) * 100}%`;
         if (powerThumb) powerThumb.style.top = `${((30 - floorPercent) / 29) * 100}%`;
+        publishPropagationSettings();
       };
       updatePowerDisplay();
 
@@ -2355,6 +2396,7 @@ html, body {
         operation.classList.toggle('hidden', !enabled);
         operation.setAttribute('aria-hidden', enabled ? 'false' : 'true');
         if (powerControl) powerControl.classList.toggle('hidden', !enabled);
+        publishPropagationSettings();
       };
       syncToggle();
       apply();
@@ -2450,11 +2492,25 @@ html, body {
           const state = frame.contentWindow && frame.contentWindow.propagationPreview;
           if (state && state.audio && !state.editing) {
             lastConfirmedState = state;
+            publishPropagationSettings();
             apply();
           }
         } catch (e) { }
       };
-      frame.addEventListener('load', syncFromFrame);
+      const sendFrameConfig = () => {
+        if (!requestedFrameConfig) return;
+        try {
+          frame.contentWindow.postMessage({
+            type: 'station-path-delay-config',
+            config: requestedFrameConfig,
+          }, '*');
+        } catch (e) { }
+      };
+      frame.addEventListener('load', () => {
+        sendFrameConfig();
+        syncFromFrame();
+      });
+      sendFrameConfig();
       syncFromFrame();
 
       window.addEventListener('message', (event) => {
@@ -2464,6 +2520,7 @@ html, body {
         const payload = data.payload;
         if (!payload.editing) {
           lastConfirmedState = payload;
+          publishPropagationSettings();
           apply();
         }
       });
