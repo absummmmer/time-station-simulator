@@ -2323,6 +2323,22 @@ html, body {
         }
       };
 
+      document.querySelectorAll('[data-station-delay]').forEach((element) => {
+        const openDelaySettings = () => openSettingsTab('propagation');
+        const title = language === 'zh' ? '打开传播延迟设置' : 'Open propagation settings';
+        element.setAttribute('role', 'button');
+        element.setAttribute('tabindex', '0');
+        element.setAttribute('aria-label', title);
+        element.title = title;
+        element.addEventListener('click', openDelaySettings);
+        element.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openDelaySettings();
+          }
+        });
+      });
+
       const apply = () => {
         const delays = enabled && lastConfirmedState
           ? lastConfirmedState.audio

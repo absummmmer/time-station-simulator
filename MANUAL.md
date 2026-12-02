@@ -548,9 +548,10 @@ the sprite, so the final pulse level does not change with the station-ID volume.
   modeling receiver AGC.
 - When path delay is enabled, each station row in Station controls shows the
   same absolute path delay as the map, immediately left of the volume value.
-  The delay uses one muted blue-grey color and right alignment. With a reference
-  station selected, that station's delay is struck through to show it is not
-  applied as an additional relative delay.
+  The delay uses one muted blue-grey color and right alignment. Clicking a delay
+  value (or focusing it and pressing Enter/Space) opens the propagation settings
+  tab. With a reference station selected, that station's delay is struck through
+  to show it is not applied as an additional relative delay.
 - The `—/BPM/WWV/WWVH/RWM` selector left of 📌 chooses a reference station.
   Station labels always show absolute path delay; the reference only changes the
   relative delay used for playback.

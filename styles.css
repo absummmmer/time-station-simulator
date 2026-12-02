@@ -857,6 +857,13 @@
       text-align: right;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+
+    .station-delay:hover,
+    .station-delay:focus-visible {
+      color: #bae6fd;
+      outline: none;
     }
 
     .station-delay.hidden {
@@ -1153,7 +1160,7 @@
       align-items: center;
       gap: 7px;
       width: 50px;
-      padding: 8px 6px 7px;
+      padding: 8px 6px 14px;
       border: 1px solid #29425d;
       border-radius: 10px;
       background: #0b1626;
