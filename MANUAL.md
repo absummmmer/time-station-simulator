@@ -278,12 +278,13 @@ The settings panel has no permanent entry point. Open it by:
   `?cfg=` URL and a copy button, an OBS colour-only CSS template below, and a
   separate **COPY OBS URL** button.
 
-The four icons at the top are:
+The five icons at the top are:
 
 ```text
 🕒 Clock calibration
 🖥️ Display
 📻 Station controls
+🌐 Propagation delay
 ⚡ Noise
 ```
 
@@ -525,6 +526,24 @@ the sprite, so the final pulse level does not change with the station-ID volume.
   zero.
 - Noise is saved independently of station volumes. It is mainly useful for
   masking BPM carrier/silence periods and for quiet listening environments.
+
+### 5.5 Propagation delay
+
+- The 🌐 icon in the settings tab row opens a full-screen propagation-path panel.
+- The `PATH DELAY` switch in the top-left is global and defaults to off. When off,
+  every station delay is zero and the feature has no effect on the signal.
+- Drag the centre or click a station to choose a receiver; the two lower-left
+  fields allow exact coordinates, and the lower-right 📌 requests the current
+  location.
+- The `—/BPM/WWV/WWVH/RWM` selector left of 📌 chooses a reference station.
+  Station labels always show absolute path delay; the reference only changes the
+  relative delay used for playback.
+- Simplified path model: ground wave up to 2000 km with a smooth 2000–2600 km
+  transition; 3500 km per F2 hop with a 300 km virtual height, accumulated as
+  hypotenuse length and continuously interpolated. RTW echoes are not modeled.
+- With a reference selected, that station has relative delay zero. Web Audio
+  cannot use negative delays, so playback adds one common offset to every station;
+  relative timing between stations is unchanged.
 
 ## 6. Transmission schedules
 

@@ -115,6 +115,16 @@
     let language = 'en';
     const stationVolumes = { bpm: 1, wwv: 0, wwvh: 0, rwm: 0 };
     const stationBalances = { bpm: 0, wwv: 0, wwvh: 0, rwm: 0 };
+    const propagationAudioDelaysMs = { bpm: 0, wwv: 0, wwvh: 0, rwm: 0 };
+    function setPropagationAudioDelays(map) {
+      if (!map || typeof map !== 'object') return;
+      for (const station of ['bpm', 'wwv', 'wwvh', 'rwm']) {
+        const value = Number(map[station]);
+        propagationAudioDelaysMs[station] = Number.isFinite(value)
+          ? Math.max(0, Math.min(250, value))
+          : 0;
+      }
+    }
     function clampStationBalance(value) {
       const number = Number(value);
       return Number.isFinite(number) ? Math.max(-100, Math.min(100, Math.round(number))) : 0;

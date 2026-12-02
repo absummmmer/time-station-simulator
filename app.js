@@ -1033,11 +1033,13 @@
       const labels = language === 'zh'
         ? {
           clock: '时钟校准', display: '页面展示', stations: '电台控制', noise: '噪声',
+          propagation: '传播延迟',
           bpm: 'BPM 授时台', wwv: 'WWV 授时台', wwvh: 'WWVH 授时台', rwm: 'RWM 授时台',
           volume: '音量',
         }
         : {
           clock: 'Clock calibration', display: 'Display', stations: 'Station controls', noise: 'Noise',
+          propagation: 'Propagation delay',
           bpm: 'BPM time station', wwv: 'WWV time station', wwvh: 'WWVH time station', rwm: 'RWM time station',
           volume: 'Volume',
         };
@@ -1054,6 +1056,11 @@
       const copyButton = document.getElementById('settings_copy_url');
       if (copyButton) {
         copyButton.setAttribute('aria-label', language === 'zh' ? '复制设置 URL' : 'Copy settings URL');
+      }
+      const propagationButton = document.getElementById('settings_propagation');
+      if (propagationButton) {
+        propagationButton.setAttribute('aria-label', labels.propagation);
+        propagationButton.title = labels.propagation;
       }
       for (const key of ['bpm', 'wwv', 'wwvh', 'rwm']) {
         const item = document.querySelector(`.station-item[data-station="${key}"]`);
@@ -2206,6 +2213,89 @@ html, body {
       }
     }
 
+    const PROPAGATION_ENABLED_KEY = 'bpm_propagation_enabled_v1';
+    let propagationSetupDone = false;
+
+    function setupPropagationPanel() {
+      if (propagationSetupDone) return;
+      const panel = document.getElementById('propagation_panel');
+      const frame = document.getElementById('propagation_frame');
+      const toggle = document.getElementById('propagation_enabled');
+      const toggleLabel = document.getElementById('propagation_toggle_label');
+      const toggleState = document.getElementById('propagation_toggle_state');
+      const openButton = document.getElementById('settings_propagation');
+      const closeButton = document.getElementById('propagation_close');
+      if (!panel || !frame || !toggle || !toggleLabel || !openButton) return;
+      propagationSetupDone = true;
+
+      const zeroDelays = { bpm: 0, wwv: 0, wwvh: 0, rwm: 0 };
+      let enabled = false;
+      try { enabled = localStorage.getItem(PROPAGATION_ENABLED_KEY) === '1'; } catch (e) { }
+      let lastConfirmedState = null;
+
+      const apply = () => {
+        const delays = enabled && lastConfirmedState
+          ? lastConfirmedState.audio
+          : zeroDelays;
+        if (typeof NextAudio !== 'undefined'
+          && typeof NextAudio.applyPropagationDelays === 'function') {
+          NextAudio.applyPropagationDelays(delays);
+        }
+      };
+      const syncToggle = () => {
+        toggle.checked = enabled;
+        toggleLabel.classList.toggle('enabled', enabled);
+        if (toggleState) toggleState.textContent = enabled ? 'ON' : 'OFF';
+      };
+      syncToggle();
+      apply();
+
+      toggle.addEventListener('change', () => {
+        enabled = toggle.checked;
+        try { localStorage.setItem(PROPAGATION_ENABLED_KEY, enabled ? '1' : '0'); } catch (e) { }
+        syncToggle();
+        apply();
+      });
+
+      const open = () => {
+        panel.classList.remove('hidden');
+        try { frame.contentWindow.focus(); } catch (e) { }
+      };
+      const close = () => {
+        panel.classList.add('hidden');
+      };
+      const syncFromFrame = () => {
+        try {
+          const state = frame.contentWindow && frame.contentWindow.propagationPreview;
+          if (state && state.audio && !state.editing) {
+            lastConfirmedState = state;
+            apply();
+          }
+        } catch (e) { }
+      };
+      frame.addEventListener('load', syncFromFrame);
+      syncFromFrame();
+      openButton.addEventListener('click', open);
+      if (closeButton) closeButton.addEventListener('click', close);
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !panel.classList.contains('hidden')) close();
+      });
+
+      window.addEventListener('message', (event) => {
+        if (event.source !== frame.contentWindow) return;
+        const data = event.data;
+        if (!data || data.type !== 'station-path-delay' || !data.payload) return;
+        const payload = data.payload;
+        if (!payload.editing) {
+          lastConfirmedState = payload;
+          apply();
+        }
+      });
+
+      if (new URLSearchParams(location.search).get('setup') === 'delay'
+        && (!OBS_MODE || OBS_INTERACTIVE)) open();
+    }
+
     // DOMContentLoaded
     let appInitialized = false;
     document.addEventListener('DOMContentLoaded', function () {
@@ -2219,6 +2309,7 @@ html, body {
       backendMigrationPending = detectLegacyBackendInstall() && !isTimeApiConfigured();
       initMediaSession();
       setupSettingsSections();
+      setupPropagationPanel();
       startClockLoopAndWatchdog();
 
       bindCoreControls();

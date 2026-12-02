@@ -26,6 +26,13 @@ const { boot } = require('./dom-harness');
     hasSprite: !!window.WWV_SPRITE,
     balances: [...d.querySelectorAll('[data-station-balance]')].length,
     hasAuditBackToTop: !!q('sync_log_back_to_top'),
+    propagation: {
+      button: !!q('settings_propagation'),
+      panelHidden: q('propagation_panel').classList.contains('hidden'),
+      enabled: q('propagation_enabled').checked,
+      state: q('propagation_toggle_state').textContent,
+      iframe: q('propagation_frame').getAttribute('src'),
+    },
   };
   assert.deepStrictEqual(errors, []);
   assert.deepStrictEqual(result.tabs, ['clock', 'display', 'stations', 'noise']);
@@ -36,6 +43,25 @@ const { boot } = require('./dom-harness');
   assert.strictEqual(result.strips.length, 4);
   assert.ok(result.strips.every(s => s.status && s.slider));
   assert.ok(result.hasClock && result.hasUt1 && result.hasLowFreq && result.hasLanguage && result.hasSprite);
+  assert.strictEqual(result.propagation.button, true);
+  assert.strictEqual(result.propagation.panelHidden, true);
+  assert.strictEqual(result.propagation.enabled, false);
+  assert.strictEqual(result.propagation.state, 'OFF');
+  assert.strictEqual(result.propagation.iframe, 'propagation.html');
+  const NextAudio = window.NextAudio;
+  const zeroDelays = NextAudio.getPropagationDelays();
+  NextAudio.applyPropagationDelays({ bpm: 12.5, wwv: 34.25, wwvh: 28.5, rwm: 20.75 });
+  const appliedDelays = NextAudio.getPropagationDelays();
+  NextAudio.applyPropagationDelays(zeroDelays);
+  assert.strictEqual(appliedDelays.bpm, 12.5);
+  assert.strictEqual(appliedDelays.wwv, 34.25);
+  assert.strictEqual(appliedDelays.wwvh, 28.5);
+  assert.strictEqual(appliedDelays.rwm, 20.75);
+  const resetDelays = NextAudio.getPropagationDelays();
+  assert.strictEqual(resetDelays.bpm, 0);
+  assert.strictEqual(resetDelays.wwv, 0);
+  assert.strictEqual(resetDelays.wwvh, 0);
+  assert.strictEqual(resetDelays.rwm, 0);
   assert.strictEqual(window.getComputedStyle(q('master_icon')).display, 'none');
   assert.notStrictEqual(window.getComputedStyle(q('master_loading')).display, 'none');
   console.log(JSON.stringify(result, null, 2));

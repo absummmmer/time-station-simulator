@@ -161,6 +161,7 @@
       let wwvhGain = null;
       let rwmGain = null;
       let stationPanners = null;
+      let stationDelayNodes = null;
       let wwvAdjustNodes = null;
       let rwmAdjustNodes = null;
       let pulseGain = null;
@@ -351,15 +352,26 @@
         // volume and every station's component ratios unchanged, while the
         // station balance can move independently between L100 and R100.
         stationPanners = {};
-        if (typeof ctx.createStereoPanner === 'function') {
-          const stationGains = { bpm: bpmGain, wwv: wwvGain, wwvh: wwvhGain, rwm: rwmGain };
-          for (const [station, gain] of Object.entries(stationGains)) {
+        stationDelayNodes = {};
+        const stationGains = { bpm: bpmGain, wwv: wwvGain, wwvh: wwvhGain, rwm: rwmGain };
+        for (const [station, gain] of Object.entries(stationGains)) {
+          gain.disconnect();
+          let tail = gain;
+          if (typeof ctx.createStereoPanner === 'function') {
             const panner = ctx.createStereoPanner();
             panner.pan.value = clampStationBalance(stationBalances[station]) / 100;
-            gain.disconnect();
             gain.connect(panner);
-            panner.connect(masterGain);
+            tail = panner;
             stationPanners[station] = panner;
+          }
+          if (typeof ctx.createDelay === 'function') {
+            const delay = ctx.createDelay(0.5);
+            delay.delayTime.value = Math.max(0, Math.min(250, propagationAudioDelaysMs[station])) / 1000;
+            tail.connect(delay);
+            delay.connect(masterGain);
+            stationDelayNodes[station] = delay;
+          } else {
+            tail.connect(masterGain);
           }
         }
         rwmAdjustNodes = {
@@ -1135,6 +1147,7 @@
         wwvhGain = null;
         rwmGain = null;
         stationPanners = null;
+        stationDelayNodes = null;
         wwvAdjustNodes = null;
         rwmAdjustNodes = null;
         pulseGain = null;
@@ -1265,6 +1278,21 @@
         panner.pan.setTargetAtTime(clampStationBalance(value) / 100, ctx.currentTime, 0.01);
       }
 
+      function applyPropagationDelays(map) {
+        setPropagationAudioDelays(map);
+        if (!ctx || !stationDelayNodes) return;
+        for (const station of ['bpm', 'wwv', 'wwvh', 'rwm']) {
+          const delay = stationDelayNodes[station];
+          if (!delay) continue;
+          const seconds = Math.max(0, Math.min(250, propagationAudioDelaysMs[station])) / 1000;
+          delay.delayTime.setTargetAtTime(seconds, ctx.currentTime, 0.02);
+        }
+      }
+
+      function getPropagationDelays() {
+        return { ...propagationAudioDelaysMs };
+      }
+
       function setMasterVolume(value) {
         if (masterGain && ctx) masterGain.gain.setTargetAtTime(Math.pow(value, 3), ctx.currentTime, 0.01);
         if (noiseGain && ctx) {
@@ -1344,6 +1372,8 @@
         setVolume,
         setStationVolume,
         setStationBalance,
+        applyPropagationDelays,
+        getPropagationDelays,
         setMasterVolume,
         setLowFreqVolume,
         setBpmMorseAdjust,
@@ -1355,4 +1385,5 @@
         isRunning: () => running,
       };
     })();
+    window.NextAudio = NextAudio;
 
