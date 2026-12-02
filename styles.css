@@ -848,6 +848,27 @@
       cursor: default;
     }
 
+    .station-delay {
+      flex: 0 0 auto;
+      color: #8bb7d6;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      line-height: 1;
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .station-delay.hidden {
+      display: none;
+    }
+
+    .station-delay.is-reference {
+      text-decoration: line-through;
+      text-decoration-thickness: 1px;
+      text-decoration-color: currentColor;
+    }
+
     .status-lock {
       color: #facc15;
       margin-right: 0.2em;
@@ -1103,26 +1124,18 @@
       position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-    }
-
-    #propagation_power_current {
-      min-width: 2.4em;
-      text-align: right;
-      font: 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: #cbd5e1;
     }
 
     #propagation_power_apply {
       width: 34px;
-      height: 30px;
+      height: 32px;
       flex: none;
       border: 1px solid #29425d;
       border-radius: 8px;
       background: #111c2d;
       color: #e2e8f0;
       font-size: 16px;
-      line-height: 28px;
+      line-height: 30px;
       cursor: pointer;
       touch-action: none;
       user-select: none;

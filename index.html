@@ -64,6 +64,7 @@
             <span class="station-icon">&#128251;</span>
             <span class="station-name">BPM</span>
             <span id="bpm_status" class="station-status"><span id="bpm_utc_lock" class="hidden status-lock">&#128274;</span><span id="current_period">--</span><span id="bpm_dut1" class="hidden ml-1.5 text-green-400"></span></span>
+            <span class="station-delay hidden" data-station-delay="bpm"></span>
             <button type="button" class="station-volume-toggle" data-station-toggle="bpm" aria-expanded="false">100%</button>
           </div>
           <span class="station-volume-panel" id="station_bpm_panel">
@@ -76,6 +77,7 @@
             <span class="station-icon">&#128251;</span>
             <span class="station-name">WWV</span>
             <span id="wwv_status" class="station-status">BCD</span>
+            <span class="station-delay hidden" data-station-delay="wwv"></span>
             <button type="button" class="station-volume-toggle" data-station-toggle="wwv" aria-expanded="false">0%</button>
           </div>
           <span class="station-volume-panel" id="station_wwv_panel">
@@ -88,6 +90,7 @@
             <span class="station-icon">&#128251;</span>
             <span class="station-name">WWVH</span>
             <span id="wwvh_status" class="station-status">BCD</span>
+            <span class="station-delay hidden" data-station-delay="wwvh"></span>
             <button type="button" class="station-volume-toggle" data-station-toggle="wwvh" aria-expanded="false">0%</button>
           </div>
           <span class="station-volume-panel" id="station_wwvh_panel">
@@ -100,6 +103,7 @@
             <span class="station-icon">&#128251;</span>
             <span class="station-name">RWM</span>
             <span id="rwm_status" class="station-status">—</span>
+            <span class="station-delay hidden" data-station-delay="rwm"></span>
             <button type="button" class="station-volume-toggle" data-station-toggle="rwm" aria-expanded="false">0%</button>
           </div>
           <span class="station-volume-panel" id="station_rwm_panel">
@@ -333,7 +337,6 @@
             <span>PATH DELAY</span>
           </label>
           <div id="propagation_power_control" class="hidden">
-            <span id="propagation_power_current">10%</span>
             <button id="propagation_power_apply" type="button" aria-label="Adjust and apply relative station volumes"
               title="Adjust and apply relative station volumes" role="slider"
               aria-valuemin="1" aria-valuemax="30" aria-valuenow="10">&#127898;</button>

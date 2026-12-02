@@ -31,9 +31,10 @@ const { boot } = require('./dom-harness');
       section: !!q('settings_section_propagation'),
       enabled: q('propagation_enabled').checked,
       mapHidden: q('propagation_operation').classList.contains('hidden'),
-      q: q('propagation_power_current').textContent,
+      q: q('propagation_power_apply').getAttribute('aria-valuenow'),
       apply: !!q('propagation_power_apply'),
       popover: q('propagation_power_popover').classList.contains('hidden'),
+      delays: d.querySelectorAll('[data-station-delay]').length,
       iframe: q('propagation_frame').getAttribute('src'),
     },
   };
@@ -50,9 +51,10 @@ const { boot } = require('./dom-harness');
   assert.strictEqual(result.propagation.section, true);
   assert.strictEqual(result.propagation.enabled, false);
   assert.strictEqual(result.propagation.mapHidden, true);
-  assert.strictEqual(result.propagation.q, '10%');
+  assert.strictEqual(result.propagation.q, '10');
   assert.strictEqual(result.propagation.apply, true);
   assert.strictEqual(result.propagation.popover, true);
+  assert.strictEqual(result.propagation.delays, 4);
   assert.strictEqual(result.propagation.iframe, 'propagation.html?embed=1');
   const NextAudio = window.NextAudio;
   const zeroDelays = NextAudio.getPropagationDelays();

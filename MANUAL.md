@@ -546,6 +546,11 @@ the sprite, so the final pulse level does not change with the station-ID volume.
   receiver does not update volumes automatically; the nearest station is fixed
   at 100%, results are rounded to 1%, and raw power ratios are preserved without
   modeling receiver AGC.
+- When path delay is enabled, each station row in Station controls shows the
+  same absolute path delay as the map, immediately left of the volume value.
+  The delay uses one muted blue-grey color and right alignment. With a reference
+  station selected, that station's delay is struck through to show it is not
+  applied as an additional relative delay.
 - The `—/BPM/WWV/WWVH/RWM` selector left of 📌 chooses a reference station.
   Station labels always show absolute path delay; the reference only changes the
   relative delay used for playback.

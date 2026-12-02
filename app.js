@@ -2234,6 +2234,15 @@ html, body {
       return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    function propagationDelayText(ms) {
+      const number = Math.abs(Number(ms));
+      if (!Number.isFinite(number)) return '';
+      if (number >= 10000) return `${Math.round(number / 1000)}s`;
+      if (number >= 10) return `${Math.round(number)}ms`;
+      if (number >= 0.001) return `${Math.round(number * 1000)}us`;
+      return '0us';
+    }
+
     function propagationPowerPercentages(source, floorPercent) {
       const floor = Math.max(0.01, Math.min(0.30, floorPercent / 100));
       const raw = {};
@@ -2265,7 +2274,6 @@ html, body {
       const toggle = document.getElementById('propagation_enabled');
       const toggleLabel = document.getElementById('propagation_toggle_label');
       const powerControl = document.getElementById('propagation_power_control');
-      const powerCurrent = document.getElementById('propagation_power_current');
       const powerButton = document.getElementById('propagation_power_apply');
       const powerPopover = document.getElementById('propagation_power_popover');
       const powerPopoverValue = document.getElementById('propagation_power_popover_value');
@@ -2288,7 +2296,6 @@ html, body {
       } catch (e) { }
 
       const updatePowerDisplay = () => {
-        if (powerCurrent) powerCurrent.textContent = `${floorPercent}%`;
         if (powerPopoverValue) powerPopoverValue.textContent = `${floorPercent}%`;
         if (powerButton) {
           powerButton.setAttribute('aria-valuenow', String(floorPercent));
@@ -2299,6 +2306,23 @@ html, body {
       };
       updatePowerDisplay();
 
+      const updateStationDelays = () => {
+        const state = enabled ? lastConfirmedState : null;
+        for (const station of ['bpm', 'wwv', 'wwvh', 'rwm']) {
+          const element = document.querySelector(`[data-station-delay="${station}"]`);
+          if (!element) continue;
+          if (!state || !state.absolute || !Number.isFinite(Number(state.absolute[station]))) {
+            element.classList.add('hidden');
+            element.textContent = '';
+            element.classList.remove('is-reference');
+            continue;
+          }
+          element.textContent = propagationDelayText(state.absolute[station]);
+          element.classList.remove('hidden');
+          element.classList.toggle('is-reference', state.reference === station);
+        }
+      };
+
       const apply = () => {
         const delays = enabled && lastConfirmedState
           ? lastConfirmedState.audio
@@ -2307,6 +2331,7 @@ html, body {
           && typeof NextAudio.applyPropagationDelays === 'function') {
           NextAudio.applyPropagationDelays(delays);
         }
+        updateStationDelays();
       };
       const syncToggle = () => {
         toggle.checked = enabled;
