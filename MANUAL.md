@@ -538,6 +538,11 @@ the sprite, so the final pulse level does not change with the station-ID volume.
 - Drag the centre or click a station to choose a receiver; the two lower-left
   fields allow exact coordinates, and the lower-right 📌 requests the current
   location.
+- The `Q` slider below the map (1%–30%, default 10%) sets the minimum relative
+  volume at the antipode. Click `🎚` to calculate and write the four station
+  volumes from the currently confirmed receiver and nominal transmitter power.
+  Moving the receiver does not update volumes automatically; the nearest station
+  is fixed at 100%, and results are rounded to 1%.
 - The `—/BPM/WWV/WWVH/RWM` selector left of 📌 chooses a reference station.
   Station labels always show absolute path delay; the reference only changes the
   relative delay used for playback.

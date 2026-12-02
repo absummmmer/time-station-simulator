@@ -331,7 +331,17 @@
           <input id="propagation_enabled" type="checkbox">
           <span>PATH DELAY</span>
         </label>
-        <iframe id="propagation_frame" src="propagation.html?embed=1" title="Station path delay"></iframe>
+        <div id="propagation_operation" class="hidden space-y-3">
+          <iframe id="propagation_frame" src="propagation.html?embed=1" title="Station path delay"></iframe>
+          <div id="propagation_power_row">
+            <span class="text-[10px] font-mono text-gray-500">Q</span>
+            <input id="propagation_power_floor" type="range" min="1" max="30" step="1" value="10"
+              aria-label="Minimum relative volume at the antipode">
+            <output id="propagation_power_floor_value" for="propagation_power_floor">10%</output>
+            <button id="propagation_power_apply" type="button" aria-label="Apply relative station volumes"
+              title="Apply relative station volumes">&#127898;</button>
+          </div>
+        </div>
       </div>
       <!-- Local UTC offset -->
       <div id="clock_offset_section">

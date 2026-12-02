@@ -2215,20 +2215,82 @@ html, body {
     }
 
     const PROPAGATION_ENABLED_KEY = 'bpm_propagation_enabled_v1';
+    const PROPAGATION_Q_KEY = 'bpm_propagation_power_q_v1';
+    const PROPAGATION_STATIONS = {
+      bpm: { lat: 34.95, lon: 109.55, powerKw: 100 },
+      wwv: { lat: 40.68, lon: -105.04, powerKw: 10 },
+      wwvh: { lat: 21.98, lon: -159.76, powerKw: 10 },
+      rwm: { lat: 56.73, lon: 37.63, powerKw: 50 },
+    };
+    const PROPAGATION_ANTIPODE_KM = 20015;
     let propagationSetupDone = false;
+
+    function propagationDistanceKm(lat1, lon1, lat2, lon2) {
+      const rad = Math.PI / 180;
+      const dLat = (lat2 - lat1) * rad;
+      const dLon = (lon2 - lon1) * rad;
+      const a = Math.sin(dLat / 2) ** 2
+        + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+      return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function propagationPowerPercentages(source, floorPercent) {
+      const floor = Math.max(0.01, Math.min(0.30, floorPercent / 100));
+      const raw = {};
+      let nearest = null;
+      let nearestDistance = Infinity;
+      for (const [station, info] of Object.entries(PROPAGATION_STATIONS)) {
+        const distance = propagationDistanceKm(source.lat, source.lon, info.lat, info.lon);
+        raw[station] = Math.sqrt(info.powerKw / 100)
+          * Math.pow(floor, distance / PROPAGATION_ANTIPODE_KM);
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearest = station;
+        }
+      }
+      const reference = raw[nearest];
+      const percentages = {};
+      for (const station of Object.keys(PROPAGATION_STATIONS)) {
+        const ratio = Math.max(floor, Math.min(1, raw[station] / reference));
+        percentages[station] = Math.max(Math.round(floor * 100), Math.min(100, Math.round(ratio * 100)));
+      }
+      percentages[nearest] = 100;
+      return percentages;
+    }
 
     function setupPropagationPanel() {
       if (propagationSetupDone) return;
       const frame = document.getElementById('propagation_frame');
+      const operation = document.getElementById('propagation_operation');
       const toggle = document.getElementById('propagation_enabled');
       const toggleLabel = document.getElementById('propagation_toggle_label');
-      if (!frame || !toggle || !toggleLabel) return;
+      const floor = document.getElementById('propagation_power_floor');
+      const floorValue = document.getElementById('propagation_power_floor_value');
+      const powerButton = document.getElementById('propagation_power_apply');
+      if (!frame || !operation || !toggle || !toggleLabel) return;
       propagationSetupDone = true;
 
       const zeroDelays = { bpm: 0, wwv: 0, wwvh: 0, rwm: 0 };
       let enabled = false;
       try { enabled = localStorage.getItem(PROPAGATION_ENABLED_KEY) === '1'; } catch (e) { }
       let lastConfirmedState = null;
+      let floorPercent = 10;
+      try {
+        const savedFloorRaw = localStorage.getItem(PROPAGATION_Q_KEY);
+        if (savedFloorRaw !== null) {
+          const savedFloor = Number(savedFloorRaw);
+          if (Number.isFinite(savedFloor)) floorPercent = Math.max(1, Math.min(30, savedFloor));
+        }
+      } catch (e) { }
+      if (floor) floor.value = String(floorPercent);
+      if (floorValue) floorValue.textContent = `${floorPercent}%`;
+      if (floor) {
+        floor.addEventListener('input', () => {
+          floorPercent = Math.max(1, Math.min(30, Number(floor.value) || 10));
+          if (floorValue) floorValue.textContent = `${floorPercent}%`;
+          try { localStorage.setItem(PROPAGATION_Q_KEY, String(floorPercent)); } catch (e) { }
+        });
+      }
 
       const apply = () => {
         const delays = enabled && lastConfirmedState
@@ -2242,11 +2304,32 @@ html, body {
       const syncToggle = () => {
         toggle.checked = enabled;
         toggleLabel.classList.toggle('enabled', enabled);
-        frame.classList.toggle('hidden', !enabled);
-        frame.setAttribute('aria-hidden', enabled ? 'false' : 'true');
+        operation.classList.toggle('hidden', !enabled);
+        operation.setAttribute('aria-hidden', enabled ? 'false' : 'true');
       };
       syncToggle();
       apply();
+
+      const applyStationPercentages = (percentages) => {
+        for (const station of ['bpm', 'wwv', 'wwvh', 'rwm']) {
+          if (!Number.isFinite(percentages[station])) continue;
+          const value = Math.max(0.01, Math.min(1, percentages[station] / 100));
+          stationVolumes[station] = value;
+          const slider = document.querySelector(`[data-station-volume="${station}"]`);
+          const toggleText = document.querySelector(`[data-station-toggle="${station}"]`);
+          if (slider) slider.value = String(value);
+          if (toggleText) {
+            const percent = Math.round(value * 100);
+            const balance = clampStationBalance(stationBalances[station]);
+            toggleText.textContent = balance
+              ? `${percent}%·${balance < 0 ? 'L' : 'R'}${Math.abs(balance)}`
+              : `${percent}%`;
+          }
+          NextAudio.setStationVolume(station, value);
+        }
+        updateZenStationVisibility();
+        saveSettings();
+      };
 
       toggle.addEventListener('change', () => {
         enabled = toggle.checked;
@@ -2254,6 +2337,14 @@ html, body {
         syncToggle();
         apply();
       });
+
+      if (powerButton) {
+        powerButton.addEventListener('click', () => {
+          if (!enabled || !lastConfirmedState || !lastConfirmedState.source) return;
+          const percentages = propagationPowerPercentages(lastConfirmedState.source, floorPercent);
+          applyStationPercentages(percentages);
+        });
+      }
 
       const syncFromFrame = () => {
         try {
