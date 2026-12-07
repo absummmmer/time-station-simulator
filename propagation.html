@@ -680,8 +680,8 @@
     const compact = svgWidth < 560;
     if (compact) {
       const scale = 600 / Math.max(1, svgWidth);
-      const nameSize = Math.min(28, Math.max(16, 15 * scale));
-      const delaySize = Math.min(24, Math.max(14, 13 * scale));
+      const nameSize = 13 * scale;
+      const delaySize = 11 * scale;
       appendCompactStationLabels(marks, labelEntries, nameSize, delaySize);
     } else {
       appendCompactStationLabels(marks, labelEntries, 11, 10);
