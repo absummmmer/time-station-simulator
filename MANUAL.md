@@ -8,11 +8,13 @@ data are supplied by the Time API you configure.
 
 ## 1. Overview
 
-Time Station Simulator simulates four shortwave time-signal stations at the same
+Time Station Simulator simulates five shortwave time-signal stations at the same
 time:
 
 - **BPM:** 1 kHz second pulses, UTC/UT1/call periods, optional 125 Hz subcarrier
   BCD time code;
+- **HLA:** 1800 Hz second/minute pulses, 1500 Hz hour pulse, minimal 100 Hz
+  IRIG-H-style time code; no voice and no DUT1;
 - **WWV:** 1000 Hz second pulses, 100 Hz BCD, minute tones, voice announcements,
   station identification;
 - **WWVH:** 1200 Hz second pulses, 100 Hz BCD, minute tones, voice announcements,
@@ -20,7 +22,7 @@ time:
 - **RWM:** 1 Hz / 10 Hz pulses, DUT1/dUT1, Morse identification; the CW carrier
   is monitored through an adjustable beat-frequency (BF) oscillator.
 
-All four stations share the same UTC/DUT1 time base but generate their own audio.
+All five stations share the same UTC/DUT1 time base but generate their own audio.
 The page does not simulate shortwave transmission, ionospheric propagation,
 fading, co-channel interference, or receiver tuning. It simulates the audio
 structure and timing of the time signals.
@@ -134,14 +136,15 @@ right:
 
 ```text
 📻 BPM   —               100%
+📻 HLA   BCD               0%
 📻 WWV   BCD             0%
 📻 WWVH  BCD             0%
 📻 RWM   ∅               0%
 ```
 
 - Only the percentage text on the right is a hit area. Click any percentage to
-  expand all four station sliders; click any percentage again to collapse them.
-- When collapsed, stations at 0% are hidden. Expanding shows all four. The page
+  expand all five station sliders; click any percentage again to collapse them.
+- When collapsed, stations at 0% are hidden. Expanding shows all five. The page
   always keeps at least one station at 1% or higher.
 - Expanding adds only the slider height; it does not change the row spacing. On
   narrow screens the slider appears below the station row.
@@ -381,6 +384,7 @@ After adjusting compensation repeatedly, waiting 2.5 seconds produces one
 
 DUT1 is the current UT1−UTC value, shown in seconds. It affects BPM time code and
 UT1 transmission, WWV/WWVH BCD and double ticks, and RWM DUT1/dUT1 double pulses.
+HLA intentionally has no DUT1 field.
 
 **Manual mode (AUTO off)**
 
@@ -408,7 +412,8 @@ UT1 transmission, WWV/WWVH BCD and double ticks, and RWM DUT1/dUT1 double pulses
   exponential backoff.
 - When the backend has both NTSC and IERS data:
   - BPM uses NTSC;
-  - WWV, WWVH, RWM, and the UT1 clock use the currently selected DUT1 source;
+  - **WWV, WWVH, RWM, and the UT1 clock use the currently selected DUT1 source;**
+    HLA is unaffected because it has no DUT1 field;
   - the compact source status shows each source's **relative publication age**
     (`today`, `-1d`, `-2d`, …) so a slower/older bulletin or mirror is visible at
     a glance; it is recomputed automatically when the UTC date rolls over, even
@@ -482,6 +487,13 @@ labelled `UTC🔒`. When enabled, BPM transmits only UTC + time code and ignores
 carrier, UT1, and call periods; the lock icon appears first in the BPM status. UTC
 lock does not move the display clock and does not change other stations.
 
+#### HLA
+
+- Only PAN and `BCD(100%)` are adjustable; BCD is 0–200% and defaults to 100%;
+- Second/minute/hour pulses have no separate level and follow the station volume;
+- No voice, DUT1, or year extension;
+- The ↺ next to the title resets only BCD to 100%, not the station volume.
+
 #### WWV / WWVH
 
 Each station has four independent sliders:
@@ -544,7 +556,7 @@ the sprite, so the final pulse level does not change with the station-ID volume.
 - The `Q` control below the map sets the distance-attenuation scale
   (1%–30%, default 10%). Hold `🎚` without releasing to open a vertical slider
   above the button; drag up/down to change Q while its current value is shown.
-  Releasing hides the slider and calculates the four station volumes from the
+  Releasing hides the slider and calculates the five station volumes from the
   currently confirmed receiver and nominal transmitter power. Moving the
   receiver does not update volumes automatically; the nearest station is fixed
   at 100%, results are rounded to 1%, and raw power ratios are preserved without
@@ -568,7 +580,7 @@ the sprite, so the final pulse level does not change with the station-ID volume.
   play later. This uses a fixed 100 ms pre-roll: station events are generated
   100 ms early and each station's DelayNode adds the pre-roll back. The reference
   adds back the full 100 ms; a nearer station adds back less, so no negative Web
-  Audio delay is needed. With propagation off, all four stations add back the
+  Audio delay is needed. With propagation off, all stations add back the
   full 100 ms and absolute timing is unchanged.
 
 ## 6. Transmission schedules
@@ -717,7 +729,7 @@ The independent colour variables are `--obs-bg-color`, `--obs-clock-color`,
   system, and output device.
 - The page does not simulate ionospheric propagation, fading, co-channel
   interference, receiver tuning, or RF transmission.
-- Only BPM, WWV, WWVH, and RWM are implemented.
+- Only BPM, HLA, WWV, WWVH, and RWM are implemented.
 - Leap-second insertion and leap-second announcements are not simulated; related
   fixed time-code fields remain at their default values.
 - Interface labels are mainly English; this manual is the English reference.

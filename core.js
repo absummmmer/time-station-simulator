@@ -113,12 +113,12 @@
     let masterVolume = 0;
     let noiseVolume = 0.0;
     let language = 'en';
-    const stationVolumes = { bpm: 1, wwv: 0, wwvh: 0, rwm: 0 };
-    const stationBalances = { bpm: 0, wwv: 0, wwvh: 0, rwm: 0 };
-    const propagationAudioDelaysMs = { bpm: 0, wwv: 0, wwvh: 0, rwm: 0 };
+    const stationVolumes = { bpm: 1, hla: 0, wwv: 0, wwvh: 0, rwm: 0 };
+    const stationBalances = { bpm: 0, hla: 0, wwv: 0, wwvh: 0, rwm: 0 };
+    const propagationAudioDelaysMs = { bpm: 0, hla: 0, wwv: 0, wwvh: 0, rwm: 0 };
     function setPropagationAudioDelays(map) {
       if (!map || typeof map !== 'object') return;
-      for (const station of ['bpm', 'wwv', 'wwvh', 'rwm']) {
+      for (const station of ['bpm', 'hla', 'wwv', 'wwvh', 'rwm']) {
         const value = Number(map[station]);
         propagationAudioDelaysMs[station] = Number.isFinite(value)
           ? Math.max(-250, Math.min(250, value))
@@ -134,6 +134,7 @@
       wwvh: { tone: 1, code: 1, announce: 1, ident: 1 },
     };
     const rwmAdjustments = { pulse10: 1, morse: 1 };
+    const hlaAdjustments = { code: 1 };
     let rwmLockMode = 'off';
     const RWM_BEAT_MIN_HZ = 100;
     const RWM_BEAT_MAX_HZ = 4000;
@@ -642,6 +643,7 @@
             wwvh: { ...wwvAdjustments.wwvh },
           },
           rwmAdjustments: { ...rwmAdjustments },
+          hlaAdjustments: { ...hlaAdjustments },
           rwmBeatHz: rwmBeatHz,
           rwmLockMode: rwmLockMode,
           masterVolume: masterVolume,
@@ -777,17 +779,22 @@
           dut1SourceMode = settings.dut1SourceMode;
         }
         if (settings.stationVolumes && typeof settings.stationVolumes === 'object') {
-          for (const station of ['bpm', 'wwv', 'wwvh', 'rwm']) {
+          for (const station of ['bpm', 'hla', 'wwv', 'wwvh', 'rwm']) {
             if (typeof settings.stationVolumes[station] === 'number') {
               stationVolumes[station] = Math.max(0, Math.min(1, settings.stationVolumes[station]));
             }
           }
         }
         if (settings.stationBalances && typeof settings.stationBalances === 'object') {
-          for (const station of ['bpm', 'wwv', 'wwvh', 'rwm']) {
+          for (const station of ['bpm', 'hla', 'wwv', 'wwvh', 'rwm']) {
             if (typeof settings.stationBalances[station] === 'number') {
               stationBalances[station] = clampStationBalance(settings.stationBalances[station]);
             }
+          }
+        }
+        if (settings.hlaAdjustments && typeof settings.hlaAdjustments === 'object') {
+          if (typeof settings.hlaAdjustments.code === 'number') {
+            hlaAdjustments.code = Math.min(2, Math.max(0, settings.hlaAdjustments.code));
           }
         }
         if (settings.language === 'zh' || settings.language === 'en') {
@@ -819,6 +826,7 @@
           wwvh: { ...wwvAdjustments.wwvh },
         },
         rwmAdjustments: { ...rwmAdjustments },
+        hlaAdjustments: { ...hlaAdjustments },
         rwmBeatHz: rwmBeatHz,
         rwmLockMode: rwmLockMode,
         noiseVolume: noiseVolume,
@@ -856,7 +864,7 @@
         const receiver = source.receiver;
         const lat = Number(receiver && receiver.lat);
         const lon = Number(receiver && receiver.lon);
-        const reference = ['bpm', 'wwv', 'wwvh', 'rwm'].includes(source.reference)
+        const reference = ['bpm', 'hla', 'wwv', 'wwvh', 'rwm'].includes(source.reference)
           ? source.reference
           : '';
         const q = Math.max(1, Math.min(30, Number(source.q) || 10));
@@ -926,7 +934,7 @@
         const receiver = source.receiver;
         const lat = Number(receiver && receiver.lat);
         const lon = Number(receiver && receiver.lon);
-        const reference = ['bpm', 'wwv', 'wwvh', 'rwm'].includes(source.reference)
+        const reference = ['bpm', 'hla', 'wwv', 'wwvh', 'rwm'].includes(source.reference)
           ? source.reference
           : '';
         const q = Math.max(1, Math.min(30, Number(source.q) || 10));
@@ -1527,6 +1535,16 @@
       return null;
     }
 
+    function renderHLAStatus() {
+      const statusEl = getUi('hla_status');
+      if (!statusEl) return;
+      const percent = customPercent(hlaAdjustments.code);
+      const html = percent === 0
+        ? '<span class="status-strike">BCD</span>'
+        : `BCD${percent === 100 ? '' : statusSubPercent(percent)}`;
+      if (statusEl.innerHTML !== html) statusEl.innerHTML = html;
+    }
+
     function renderRWMStatus(utcNow) {
       const statusEl = getUi('rwm_status');
       if (!statusEl) return;
@@ -1706,6 +1724,7 @@
         updateClockEmoji(new Date(utcNow.getTime() - GLOBAL_OFFSET_MS));
         renderPeriodStatus({ period, second });
         renderWWVStationStatuses(utcNow);
+        renderHLAStatus();
         renderRWMStatus(utcNow);
         renderUt1Status({ utcNow, period, decimals });
         lastStationStatusRefreshAt = utcNow.getTime();
@@ -2645,6 +2664,70 @@
 
     function pushWWVPulse(events, station, pulseBuffer, utcMs, extra = {}) {
       events.push({ station, generatedPulse: pulseBuffer, utcMs, ...extra });
+    }
+
+    const HLA_CODE_START_MS = 30;
+
+    function hlaBCDKind(date, second) {
+      if (second === 9 || second === 19 || second === 29
+        || second === 39 || second === 49 || second === 59) {
+        return 'marker';
+      }
+      if (second === 0) return 'marker';
+      const bits = new Array(60).fill('zero');
+      const setDigit = (start, count, value) => {
+        for (let i = 0; i < count; i += 1) {
+          bits[start + i] = (Math.floor(value / (2 ** i)) % 2) ? 'one' : 'zero';
+        }
+      };
+      const dayOfYear = Math.floor((Date.UTC(
+        date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(),
+      ) - Date.UTC(date.getUTCFullYear(), 0, 1)) / 86400000) + 1;
+      setDigit(10, 4, date.getUTCMinutes() % 10);
+      setDigit(15, 3, Math.floor(date.getUTCMinutes() / 10));
+      setDigit(20, 4, date.getUTCHours() % 10);
+      setDigit(25, 2, Math.floor(date.getUTCHours() / 10));
+      setDigit(30, 4, dayOfYear % 10);
+      setDigit(35, 4, Math.floor(dayOfYear / 10) % 10);
+      setDigit(40, 2, Math.floor(dayOfYear / 100));
+      bits[9] = 'marker';
+      bits[19] = 'marker';
+      bits[29] = 'marker';
+      bits[39] = 'marker';
+      bits[49] = 'marker';
+      bits[59] = 'marker';
+      return bits[second];
+    }
+
+    function buildHLAEvents(fromUtcMs, toUtcMs) {
+      const events = [];
+      const firstSecond = Math.floor(fromUtcMs / 1000) - 1;
+      const lastSecond = Math.ceil(toUtcMs / 1000) + 1;
+      for (let utcMs = firstSecond * 1000; utcMs <= lastSecond * 1000; utcMs += 1000) {
+        if (utcMs < fromUtcMs || utcMs >= toUtcMs) continue;
+        const date = new Date(utcMs);
+        const second = date.getUTCSeconds();
+        const minute = date.getUTCMinutes();
+        if (second === 0) {
+          const key = String(minute) === '0' ? 'hlaHour' : 'hlaMinute';
+          events.push({
+            station: 'hla',
+            hlaTone: key,
+            utcMs,
+            durationMs: 800,
+          });
+        } else if (second !== 29 && second !== 59) {
+          events.push({ station: 'hla', hlaPulse: true, utcMs, durationMs: 5 });
+        }
+        const kind = hlaBCDKind(date, second);
+        events.push({
+          station: 'hla',
+          hlaCode: kind,
+          utcMs: utcMs + HLA_CODE_START_MS,
+          durationMs: kind === 'one' ? 470 : (kind === 'marker' ? 770 : 170),
+        });
+      }
+      return events;
     }
 
     function buildWWVEvents(fromUtcMs, toUtcMs) {

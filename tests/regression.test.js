@@ -23,7 +23,7 @@ function json(value) {
     ...d.querySelectorAll('.trace-chart'),
   ];
   check('no static hint tooltips', staticHintTargets.every(el => el && !el.hasAttribute('title')));
-  check('zero rows marked', [...d.querySelectorAll('.station-item')].filter(x => x.classList.contains('station-zero')).length === 3);
+  check('zero rows marked', [...d.querySelectorAll('.station-item')].filter(x => x.classList.contains('station-zero')).length === 4);
 
   const master = q('master_volume');
   master.value = '0.5';

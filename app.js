@@ -1036,13 +1036,13 @@
         ? {
           clock: '时钟校准', display: '页面展示', stations: '电台控制', noise: '噪声',
           propagation: '传播延迟',
-          bpm: 'BPM 授时台', wwv: 'WWV 授时台', wwvh: 'WWVH 授时台', rwm: 'RWM 授时台',
+          bpm: 'BPM 授时台', hla: 'HLA 授时台', wwv: 'WWV 授时台', wwvh: 'WWVH 授时台', rwm: 'RWM 授时台',
           volume: '音量',
         }
         : {
           clock: 'Clock calibration', display: 'Display', stations: 'Station controls', noise: 'Noise',
           propagation: 'Propagation delay',
-          bpm: 'BPM time station', wwv: 'WWV time station', wwvh: 'WWVH time station', rwm: 'RWM time station',
+          bpm: 'BPM time station', hla: 'HLA time station', wwv: 'WWV time station', wwvh: 'WWVH time station', rwm: 'RWM time station',
           volume: 'Volume',
         };
       const tabTitles = {
@@ -1063,7 +1063,7 @@
       if (copyButton) {
         copyButton.setAttribute('aria-label', language === 'zh' ? '复制设置 URL' : 'Copy settings URL');
       }
-      for (const key of ['bpm', 'wwv', 'wwvh', 'rwm']) {
+      for (const key of ['bpm', 'hla', 'wwv', 'wwvh', 'rwm']) {
         const item = document.querySelector(`.station-item[data-station="${key}"]`);
         if (item) item.setAttribute('aria-label', labels[key]);
       }
@@ -1191,6 +1191,13 @@
           });
         }
       }
+      bindAdjust('hla_code_volume', 'hla_code_label', 'BCD', {
+        get: () => hlaAdjustments.code,
+        set: (value) => {
+          hlaAdjustments.code = value;
+          NextAudio.setHLACodeAdjustment(value);
+        },
+      });
       bindAdjust('rwm_pulse10_volume', 'rwm_pulse10_label', '10Hz_ds', {
         get: () => rwmAdjustments.pulse10,
         set: (value) => {
@@ -1315,6 +1322,10 @@
             NextAudio.setWWVAdjustment(station, kind, 1);
             syncAdjustControl(`${station}_${kind}_volume`, `${station}_${kind}_label`, letter, 1);
           }
+        } else if (station === 'hla') {
+          hlaAdjustments.code = 1;
+          NextAudio.setHLACodeAdjustment(1);
+          syncAdjustControl('hla_code_volume', 'hla_code_label', 'BCD', 1);
         } else if (station === 'rwm') {
           rwmAdjustments.pulse10 = 1;
           rwmAdjustments.morse = 1;
@@ -1415,7 +1426,7 @@
         masterSlider.addEventListener('pointerup', applyMasterFromSlider);
       }
 
-      const stationIds = ['bpm', 'wwv', 'wwvh', 'rwm'];
+      const stationIds = ['bpm', 'hla', 'wwv', 'wwvh', 'rwm'];
       const allStationVolumesSilent = stationIds.every(
         station => (Number(stationVolumes[station]) || 0) < 0.01
       );
@@ -2218,6 +2229,7 @@ html, body {
     const PROPAGATION_Q_KEY = 'bpm_propagation_power_q_v1';
     const PROPAGATION_STATIONS = {
       bpm: { lat: 34.9489, lon: 109.5430, powerKw: 100 },
+      hla: { lat: 36.3875, lon: 127.3665, powerKw: 2 },
       wwv: { lat: 40.6810, lon: -105.0410, powerKw: 10 },
       wwvh: { lat: 21.9820, lon: -159.7620, powerKw: 10 },
       rwm: { lat: 56.7333, lon: 37.6333, powerKw: 50 },
@@ -2282,7 +2294,7 @@ html, body {
       if (!frame || !operation || !toggle || !toggleLabel) return;
       propagationSetupDone = true;
 
-      const zeroDelays = { bpm: 0, wwv: 0, wwvh: 0, rwm: 0 };
+      const zeroDelays = { bpm: 0, hla: 0, wwv: 0, wwvh: 0, rwm: 0 };
       const urlConfig = window.bpmPropagationUrlConfig && typeof window.bpmPropagationUrlConfig === 'object'
         ? window.bpmPropagationUrlConfig
         : null;
@@ -2311,7 +2323,7 @@ html, body {
             lon: Math.round((((lon + 180) % 360 + 360) % 360 - 180) * 10) / 10,
           };
         }
-        if (['bpm', 'wwv', 'wwvh', 'rwm'].includes(urlConfig.reference)) {
+        if (['bpm', 'hla', 'wwv', 'wwvh', 'rwm'].includes(urlConfig.reference)) {
           requestedFrameConfig = requestedFrameConfig || {};
           requestedFrameConfig.reference = urlConfig.reference;
         }
@@ -2352,7 +2364,7 @@ html, body {
 
       const updateStationDelays = () => {
         const state = enabled ? lastConfirmedState : null;
-        for (const station of ['bpm', 'wwv', 'wwvh', 'rwm']) {
+        for (const station of ['bpm', 'hla', 'wwv', 'wwvh', 'rwm']) {
           const element = document.querySelector(`[data-station-delay="${station}"]`);
           if (!element) continue;
           if (!state || !state.absolute || !Number.isFinite(Number(state.absolute[station]))) {
@@ -2405,7 +2417,7 @@ html, body {
       apply();
 
       const applyStationPercentages = (percentages) => {
-        for (const station of ['bpm', 'wwv', 'wwvh', 'rwm']) {
+        for (const station of ['bpm', 'hla', 'wwv', 'wwvh', 'rwm']) {
           if (!Number.isFinite(percentages[station])) continue;
           const value = Math.max(0.01, Math.min(1, percentages[station] / 100));
           stationVolumes[station] = value;

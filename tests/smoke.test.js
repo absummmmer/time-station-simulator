@@ -14,7 +14,7 @@ const { boot } = require('./dom-harness');
       hidden: q(`settings_section_${name}`).classList.contains('hidden'),
       children: q(`settings_section_${name}`).children.length,
     })),
-    strips: ['bpm', 'wwv', 'wwvh', 'rwm'].map(station => ({
+    strips: ['bpm', 'hla', 'wwv', 'wwvh', 'rwm'].map(station => ({
       station,
       status: q(`${station}_status`).textContent,
       slider: q(`station_${station}_volume`).id,
@@ -41,10 +41,10 @@ const { boot } = require('./dom-harness');
   assert.deepStrictEqual(errors, []);
   assert.deepStrictEqual(result.tabs, ['clock', 'display', 'stations', 'propagation', 'noise']);
   assert.strictEqual(result.sections.find(s => s.name === 'clock').children, 3);
-  assert.strictEqual(result.sections.find(s => s.name === 'stations').children, 12);
-  assert.strictEqual(result.balances, 4);
+  assert.strictEqual(result.sections.find(s => s.name === 'stations').children, 15);
+  assert.strictEqual(result.balances, 5);
   assert.strictEqual(result.hasAuditBackToTop, true);
-  assert.strictEqual(result.strips.length, 4);
+  assert.strictEqual(result.strips.length, 5);
   assert.ok(result.strips.every(s => s.status && s.slider));
   assert.ok(result.hasClock && result.hasUt1 && result.hasLowFreq && result.hasLanguage && result.hasSprite);
   assert.strictEqual(result.propagation.button, true);
@@ -54,7 +54,7 @@ const { boot } = require('./dom-harness');
   assert.strictEqual(result.propagation.q, '10');
   assert.strictEqual(result.propagation.apply, true);
   assert.strictEqual(result.propagation.popover, true);
-  assert.strictEqual(result.propagation.delays, 4);
+  assert.strictEqual(result.propagation.delays, 5);
   assert.strictEqual(result.propagation.iframe, 'propagation.html?embed=1');
   const NextAudio = window.NextAudio;
   const zeroDelays = NextAudio.getPropagationDelays();

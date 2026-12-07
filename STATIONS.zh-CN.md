@@ -22,6 +22,22 @@ UT1 改正值在 50–54 s 发送，bit 50 为符号，51–54 为 0.1 s BCD 数
 BPM 的 `+BCD` 状态表示在常规授时信号上叠加 125 Hz 副载波时码，区别于
 WWV/WWVH 的 100 Hz BCD。
 
+## HLA（韩国，KRISS）
+
+参考：IRIG 200-16 Format H 与 2021-02-15 的 HLA 实测录音。
+
+| 项目 | 实现 |
+| --- | --- |
+| 秒脉冲 | 1800 Hz，5 ms；29、59 秒停发 |
+| 整分标记 | 1800 Hz，800 ms |
+| 整点标记 | 1500 Hz，800 ms |
+| 时码 | 100 Hz 副载波；IRIG-H 最小字段：年积日、小时、分钟；未使用位与 DUT1 位为 0 |
+| 语音 | 无 |
+| 发射位置 | 36.3875 N，127.3665 E |
+| 默认台站音量 | 0% |
+
+实测 100 Hz 码在 30 ms 起始偏移后为 170/470/770 ms，对应 IRIG-H 的 0.2/0.5/0.8 s。解出的分钟与年积日字段与录音日期一致；未观察到年份、DUT1 或控制位扩展，因此模拟器不发送双脉冲。
+
 ## WWV（美国，NIST）
 
 参考：[NIST WWV](https://www.nist.gov/pml/time-and-frequency-division/time-distribution/radio-station-wwv)、

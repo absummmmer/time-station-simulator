@@ -136,6 +136,7 @@
       }
 
       events.push(...buildWWVEvents(fromUtcMs, toUtcMs));
+      events.push(...buildHLAEvents(fromUtcMs, toUtcMs));
       events.push(...buildRWMEvents(fromUtcMs, toUtcMs));
       events.sort((a, b) => a.utcMs - b.utcMs);
       return events;
@@ -157,6 +158,8 @@
       let masterGain = null;
       let limiterNode = null;
       let bpmGain = null;
+      let hlaGain = null;
+      let hlaCodeGain = null;
       let wwvGain = null;
       let wwvhGain = null;
       let rwmGain = null;
@@ -173,6 +176,7 @@
       let noiseSource2 = null;
       let noiseGain = null;
       let buffers = null;
+      let hlaBuffers = null;
       let wwvBuffers = null;
       let wwvSpriteBuffer = null;
       let wwvIdentBuffers = { h: null, v: null };
@@ -275,6 +279,14 @@
           sub800: makeToneBuffer(125, 800, BPM_TIMECODE_AMPLITUDE),
         };
         buildRwmBuffers();
+        hlaBuffers = {
+          hlaPulse: makeToneBuffer(1800, 5, WWV_LEVELS.pulse),
+          hlaMinute: makeToneBuffer(1800, 800, WWV_LEVELS.pulse),
+          hlaHour: makeToneBuffer(1500, 800, WWV_LEVELS.pulse),
+          hlaCodeZero: makeToneBuffer(100, 170, WWV_LEVELS.code),
+          hlaCodeOne: makeToneBuffer(100, 470, WWV_LEVELS.code),
+          hlaCodeMarker: makeToneBuffer(100, 770, WWV_LEVELS.code),
+        };
         wwvBuffers = {
           tone440: makeSteadyToneBuffer(440, WWV_LEVELS.tone),
           tone500: makeSteadyToneBuffer(500, WWV_LEVELS.tone),
@@ -345,6 +357,12 @@
         bpmGain = ctx.createGain();
         bpmGain.gain.value = stationVolumes.bpm;
         bpmGain.connect(masterGain);
+        hlaGain = ctx.createGain();
+        hlaGain.gain.value = stationVolumes.hla;
+        hlaGain.connect(masterGain);
+        hlaCodeGain = ctx.createGain();
+        hlaCodeGain.gain.value = hlaAdjustments.code;
+        hlaCodeGain.connect(hlaGain);
         wwvGain = ctx.createGain();
         wwvGain.gain.value = stationVolumes.wwv;
         wwvGain.connect(masterGain);
@@ -359,7 +377,7 @@
         // station balance can move independently between L100 and R100.
         stationPanners = {};
         stationDelayNodes = {};
-        const stationGains = { bpm: bpmGain, wwv: wwvGain, wwvh: wwvhGain, rwm: rwmGain };
+        const stationGains = { bpm: bpmGain, hla: hlaGain, wwv: wwvGain, wwvh: wwvhGain, rwm: rwmGain };
         for (const [station, gain] of Object.entries(stationGains)) {
           gain.disconnect();
           let tail = gain;
@@ -812,7 +830,29 @@
         }
       }
 
+      function scheduleHLAEvent(ev) {
+        if (!ctx || !playbackStarted || !hlaBuffers) return;
+        const when = utcToAudioTime(ev.utcMs);
+        if (!Number.isFinite(when) || when < ctx.currentTime + 0.005) return;
+        const key = ev.hlaCode
+          ? `hlaCode${ev.hlaCode.charAt(0).toUpperCase()}${ev.hlaCode.slice(1)}`
+          : (ev.hlaTone || (ev.hlaPulse ? 'hlaPulse' : ''));
+        const buffer = hlaBuffers[key];
+        if (!buffer) return;
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(ev.hlaCode ? (hlaCodeGain || hlaGain) : hlaGain);
+        src.start(when);
+        const rec = { src, when };
+        scheduled.add(rec);
+        src.onended = () => { scheduled.delete(rec); };
+      }
+
       function scheduleEvent(ev) {
+        if (ev.station === 'hla') {
+          scheduleHLAEvent(ev);
+          return;
+        }
         if (ev.station === 'wwv' || ev.station === 'wwvh') {
           scheduleWWVEvent(ev);
           return;
@@ -1150,6 +1190,8 @@
         masterGain = null;
         limiterNode = null;
         bpmGain = null;
+        hlaGain = null;
+        hlaCodeGain = null;
         wwvGain = null;
         wwvhGain = null;
         rwmGain = null;
@@ -1168,6 +1210,7 @@
         noiseGain = null;
         buffers = null;
         wwvBuffers = null;
+        hlaBuffers = null;
         wwvSpriteBuffer = null;
         wwvIdentBuffers = { h: null, v: null };
         wwvIdentDurations.h = 0;
@@ -1276,7 +1319,8 @@
       function setStationVolume(station, value) {
         const gain = station === 'wwv'
           ? wwvGain
-          : (station === 'wwvh' ? wwvhGain : (station === 'rwm' ? rwmGain : bpmGain));
+          : (station === 'wwvh' ? wwvhGain : (station === 'rwm'
+            ? rwmGain : (station === 'hla' ? hlaGain : bpmGain)));
         if (gain && ctx) gain.gain.setTargetAtTime(value, ctx.currentTime, 0.01);
       }
 
@@ -1289,7 +1333,7 @@
       function applyPropagationDelays(map) {
         setPropagationAudioDelays(map);
         if (!ctx || !stationDelayNodes) return;
-        for (const station of ['bpm', 'wwv', 'wwvh', 'rwm']) {
+        for (const station of ['bpm', 'hla', 'wwv', 'wwvh', 'rwm']) {
           const delay = stationDelayNodes[station];
           if (!delay) continue;
           const relativeMs = Math.max(-250, Math.min(250, propagationAudioDelaysMs[station]));
@@ -1328,6 +1372,12 @@
       function setWWVAdjustment(station, kind, value) {
         if (!wwvAdjustNodes || !wwvAdjustNodes[station] || !wwvAdjustNodes[station][kind]) return;
         wwvAdjustNodes[station][kind].gain.setTargetAtTime(value, ctx.currentTime, 0.01);
+      }
+
+      function setHLACodeAdjustment(value) {
+        if (hlaCodeGain && ctx) {
+          hlaCodeGain.gain.setTargetAtTime(Math.max(0, Math.min(2, value)), ctx.currentTime, 0.01);
+        }
       }
 
       function setRWMAdjustment(kind, value) {
@@ -1388,6 +1438,7 @@
         setBpmMorseAdjust,
         setBpmVoiceAdjust,
         setWWVAdjustment,
+        setHLACodeAdjustment,
         setRWMAdjustment,
         setRwmBeatFrequency,
         setNoiseVolume,

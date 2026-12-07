@@ -23,6 +23,22 @@ are the 0.1 s BCD magnitude.
 BPM's `+BCD` status means the 125 Hz subcarrier time code was added to the normal
 signal; it is different from WWV/WWVH's 100 Hz BCD.
 
+## HLA (South Korea, KRISS)
+
+Reference: IRIG 200-16 Format H and an HLA recording from 2021-02-15.
+
+| Item | Implementation |
+| --- | --- |
+| Second pulse | 1800 Hz, 5 ms; omitted at seconds 29 and 59 |
+| Minute marker | 1800 Hz, 800 ms |
+| Hour marker | 1500 Hz, 800 ms |
+| Time code | 100 Hz subcarrier; minimal IRIG-H fields: day-of-year, hour, minute; unused and DUT1 bits are zero |
+| Voice | None |
+| Transmitter | 36.3875 N, 127.3665 E |
+| Default station volume | 0% |
+
+The recorded 100 Hz code has 170/470/770 ms pulses after a 30 ms offset, matching the IRIG-H 0.2/0.5/0.8 s widths. The decoded minute and day-of-year fields matched the recording date. No year, DUT1, or control-bit extension was observed, so the simulator intentionally sends no double pulses.
+
 ## WWV (United States, NIST)
 
 References: [NIST WWV](https://www.nist.gov/pml/time-and-frequency-division/time-distribution/radio-station-wwv),

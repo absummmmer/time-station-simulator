@@ -72,6 +72,19 @@
               class="station-slider">
           </span>
         </div>
+        <div class="station-item" data-station="hla">
+          <div class="station-strip">
+            <span class="station-icon">&#128251;</span>
+            <span class="station-name">HLA</span>
+            <span id="hla_status" class="station-status">BCD</span>
+            <span class="station-delay hidden" data-station-delay="hla"></span>
+            <button type="button" class="station-volume-toggle" data-station-toggle="hla" aria-expanded="false">0%</button>
+          </div>
+          <span class="station-volume-panel" id="station_hla_panel">
+            <input type="range" id="station_hla_volume" data-station-volume="hla" min="0" max="1" step="0.01" value="0"
+              class="station-slider">
+          </span>
+        </div>
         <div class="station-item" data-station="wwv">
           <div class="station-strip">
             <span class="station-icon">&#128251;</span>
@@ -203,6 +216,24 @@
                 class="w-full h-1.5 bg-dark-700 rounded-lg appearance-none cursor-pointer accent-cyan-500">
             </label>
           </div>
+        </div>
+        <div class="border-t border-dark-700"></div>
+        <div class="flex items-center justify-between">
+          <div class="text-xs text-gray-500 font-mono">HLA</div>
+          <button type="button" data-station-reset="hla" aria-label="Reset HLA"
+            class="text-xs text-gray-500 hover:text-gray-300 transition px-1">&#8634;</button>
+        </div>
+        <div id="hla_station_panel" class="space-y-2">
+          <div class="flex items-center gap-2">
+            <span id="hla_balance_label" class="text-gray-400 text-xs font-mono whitespace-pre">PAN(  0  )</span>
+            <input type="range" id="hla_balance" data-station-balance="hla" min="-105" max="105" step="1" value="0"
+              aria-label="HLA PAN" class="station-slider station-balance-slider flex-1 min-w-0">
+          </div>
+          <label class="space-y-1 min-w-0 block">
+            <span id="hla_code_label" class="block text-gray-400 text-xs font-mono whitespace-pre">BCD(100%)</span>
+            <input type="range" id="hla_code_volume" min="0" max="200" step="1" value="100"
+              class="w-full h-1.5 bg-dark-700 rounded-lg appearance-none cursor-pointer accent-sky-500">
+          </label>
         </div>
         <div class="border-t border-dark-700"></div>
         <div class="flex items-center justify-between">

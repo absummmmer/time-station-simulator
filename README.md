@@ -2,8 +2,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-A browser-based simulator of four shortwave time-signal stations: **BPM**,
-**WWV**, **WWVH**, and **RWM**. Audio is scheduled with the Web Audio API; the
+A browser-based simulator of five shortwave time-signal stations: **BPM**,
+**HLA**, **WWV**, **WWVH**, and **RWM**. Audio is scheduled with the Web Audio API; the
 time base and DUT1 data come from a self-hosted Time API (any compatible service
 can be used).
 
@@ -13,9 +13,12 @@ the current browser.
 
 ## Features
 
-- Four stations running together with independent station volumes:
+- Five stations running together with independent station volumes:
   - **BPM:** 1 kHz second pulses, UTC/UT1/call periods, optional 125 Hz
     subcarrier BCD time code;
+  - **HLA:** 1800 Hz second/minute pulses, 1500 Hz hour pulse, and a minimal
+    100 Hz IRIG-H-style time code (day-of-year/hour/minute only; no DUT1, no
+    voice);
   - **WWV:** 1000 Hz second pulses, 100 Hz BCD, minute tones, voice
     announcements, station identification;
   - **WWVH:** 1200 Hz second pulses, 100 Hz BCD, minute tones, voice
@@ -158,10 +161,10 @@ reference and is not a substitute for a shortwave receiver.
 
 ## Scope
 
-- Simulates the signal structure and listening experience of four stations; it
+- Simulates the signal structure and listening experience of five stations; it
   does not model ionospheric propagation, fading, co-channel interference, or
   receiver tuning.
-- No stations other than BPM, WWV, WWVH, and RWM.
+- No stations other than BPM, HLA, WWV, WWVH, and RWM.
 - No traceable UTC calibration service. Use dedicated timing equipment when
   strict traceability or metrology-grade accuracy is required.
 
