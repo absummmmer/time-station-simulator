@@ -842,7 +842,12 @@
       text-overflow: ellipsis;
       white-space: nowrap;
       color: #a78bfa;
-      font-family: "Bahnschrift", "Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", "Noto Sans", sans-serif;
+      font-family: "HarmonyOS Sans Condensed", "HarmonyOS Sans Condensed SC",
+        "Bahnschrift", "Arial Narrow", "Avenir Next Condensed",
+        "Helvetica Neue Condensed", "HelveticaNeue-CondensedBold",
+        "Roboto Condensed", "Noto Sans Condensed", "Noto Sans Display Condensed",
+        "Liberation Sans Narrow", "DejaVu Sans Condensed", "Nimbus Sans Narrow",
+        "Ubuntu Condensed", system-ui, sans-serif;
       font-stretch: 87.5%;
       font-feature-settings: "tnum" 1;
       font-variant-numeric: tabular-nums;
@@ -855,7 +860,12 @@
     .station-delay {
       flex: 0 0 auto;
       color: #8bb7d6;
-      font-family: "Bahnschrift", "Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", "Noto Sans", sans-serif;
+      font-family: "HarmonyOS Sans Condensed", "HarmonyOS Sans Condensed SC",
+        "Bahnschrift", "Arial Narrow", "Avenir Next Condensed",
+        "Helvetica Neue Condensed", "HelveticaNeue-CondensedBold",
+        "Roboto Condensed", "Noto Sans Condensed", "Noto Sans Display Condensed",
+        "Liberation Sans Narrow", "DejaVu Sans Condensed", "Nimbus Sans Narrow",
+        "Ubuntu Condensed", system-ui, sans-serif;
       font-stretch: 87.5%;
       font-feature-settings: "tnum" 1;
       font-size: 0.68rem;
