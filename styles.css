@@ -826,7 +826,7 @@
     }
 
     .station-name {
-      width: 2.35rem;
+      width: 2.2rem;
       color: #d1d5db;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.75rem;
@@ -842,8 +842,12 @@
       text-overflow: ellipsis;
       white-space: nowrap;
       color: #a78bfa;
-      font-family: inherit;
+      font-family: "Bahnschrift", "Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", "Noto Sans", sans-serif;
+      font-stretch: 87.5%;
+      font-feature-settings: "tnum" 1;
+      font-variant-numeric: tabular-nums;
       font-size: 0.72rem;
+      letter-spacing: -0.012em;
       text-align: left;
       cursor: default;
     }
@@ -851,12 +855,15 @@
     .station-delay {
       flex: 0 0 auto;
       color: #8bb7d6;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.72rem;
+      font-family: "Bahnschrift", "Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", "Noto Sans", sans-serif;
+      font-stretch: 87.5%;
+      font-feature-settings: "tnum" 1;
+      font-size: 0.68rem;
       line-height: 1;
       text-align: right;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
+      letter-spacing: -0.018em;
       cursor: pointer;
     }
 
@@ -1008,7 +1015,7 @@
       }
 
       .station-name {
-        width: 2rem;
+        width: 1.95rem;
       }
 
       .station-volume-toggle {
