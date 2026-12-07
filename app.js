@@ -2258,24 +2258,23 @@ html, body {
     function propagationPowerPercentages(source, floorPercent) {
       const floor = Math.max(0.01, Math.min(0.30, floorPercent / 100));
       const raw = {};
-      let nearest = null;
-      let nearestDistance = Infinity;
+      let reference = 0;
       for (const [station, info] of Object.entries(PROPAGATION_STATIONS)) {
         const distance = propagationDistanceKm(source.lat, source.lon, info.lat, info.lon);
-        raw[station] = Math.sqrt(info.powerKw / 100)
+        const value = Math.sqrt(info.powerKw / 100)
           * Math.pow(floor, distance / PROPAGATION_ANTIPODE_KM);
-        if (distance < nearestDistance) {
-          nearestDistance = distance;
-          nearest = station;
-        }
+        raw[station] = value;
+        // Normalize to the strongest predicted signal, not the nearest
+        // transmitter: a nearby low-power station must not push every stronger
+        // station to 100% at low Q.
+        reference = Math.max(reference, value);
       }
-      const reference = raw[nearest];
+      if (!(reference > 0)) return {};
       const percentages = {};
       for (const station of Object.keys(PROPAGATION_STATIONS)) {
         const ratio = Math.max(0, Math.min(1, raw[station] / reference));
         percentages[station] = Math.max(1, Math.min(100, Math.round(ratio * 100)));
       }
-      percentages[nearest] = 100;
       return percentages;
     }
 
