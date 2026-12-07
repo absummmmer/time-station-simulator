@@ -2719,13 +2719,17 @@
         } else if (second !== 29 && second !== 59) {
           events.push({ station: 'hla', hlaPulse: true, utcMs, durationMs: 5 });
         }
-        const kind = hlaBCDKind(date, second);
-        events.push({
-          station: 'hla',
-          hlaCode: kind,
-          utcMs: utcMs + HLA_CODE_START_MS,
-          durationMs: kind === 'one' ? 470 : (kind === 'marker' ? 770 : 170),
-        });
+        // The 1800 Hz minute/hour marker occupies second 0. HLA does not
+        // overlay its 100 Hz BCD marker on that long pulse.
+        if (second !== 0) {
+          const kind = hlaBCDKind(date, second);
+          events.push({
+            station: 'hla',
+            hlaCode: kind,
+            utcMs: utcMs + HLA_CODE_START_MS,
+            durationMs: kind === 'one' ? 470 : (kind === 'marker' ? 770 : 170),
+          });
+        }
       }
       return events;
     }

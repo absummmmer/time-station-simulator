@@ -18,7 +18,8 @@ the current browser.
     subcarrier BCD time code;
   - **HLA:** 1800 Hz second/minute pulses, 1500 Hz hour pulse, and a minimal
     100 Hz IRIG-H-style time code (day-of-year/hour/minute only; no DUT1, no
-    voice);
+    voice; no BCD under the long minute/hour pulse; other BCD bits start 30 ms
+    after the second);
   - **WWV:** 1000 Hz second pulses, 100 Hz BCD, minute tones, voice
     announcements, station identification;
   - **WWVH:** 1200 Hz second pulses, 100 Hz BCD, minute tones, voice

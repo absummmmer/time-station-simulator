@@ -37,7 +37,7 @@ Reference: IRIG 200-16 Format H and an HLA recording from 2021-02-15.
 | Transmitter | 36.3875 N, 127.3665 E |
 | Default station volume | 0% |
 
-The recorded 100 Hz code has 170/470/770 ms pulses after a 30 ms offset, matching the IRIG-H 0.2/0.5/0.8 s widths. The decoded minute and day-of-year fields matched the recording date. No year, DUT1, or control-bit extension was observed, so the simulator intentionally sends no double pulses.
+The recorded 100 Hz code has 170/470/770 ms pulses after a 30 ms offset, matching the IRIG-H 0.2/0.5/0.8 s widths. The decoded minute and day-of-year fields matched the recording date. No year, DUT1, or control-bit extension was observed, so the simulator intentionally sends no double pulses. The 800 ms minute/hour marker is not overlaid with 100 Hz BCD.
 
 ## WWV (United States, NIST)
 

@@ -48,6 +48,15 @@ const { boot } = require('./dom-harness');
   assert.strictEqual(power1.bpm, 100);
   assert.ok(power1.hla < 50 && power1.rwm < 50);
   assert.ok(power20.wwvh < 100);
+  const hlaEvents = window.buildNextAudioEvents(Date.UTC(2021, 1, 15, 5, 6), Date.UTC(2021, 1, 15, 5, 7))
+    .filter(event => event.station === 'hla');
+  const hlaCodes = hlaEvents.filter(event => event.hlaCode);
+  const hlaPulseOne = hlaEvents.find(event => event.hlaPulse
+    && new Date(event.utcMs).getUTCSeconds() === 1);
+  const hlaCodeOne = hlaCodes.find(event => new Date(event.utcMs).getUTCSeconds() === 1);
+  assert.strictEqual(hlaCodes.length, 59);
+  assert.ok(!hlaCodes.some(event => new Date(event.utcMs).getUTCSeconds() === 0));
+  assert.strictEqual(hlaCodeOne.utcMs - hlaPulseOne.utcMs, 30);
   assert.strictEqual(result.hasAuditBackToTop, true);
   assert.strictEqual(result.strips.length, 5);
   assert.ok(result.strips.every(s => s.status && s.slider));
