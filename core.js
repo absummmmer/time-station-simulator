@@ -1312,7 +1312,7 @@
         if (second < 40) {
           const percent = customPercent(bpmMorseAdjust);
           const percentPart = percent === 100 || percent === 0 ? '' : statusSubPercent(percent);
-          const core = `MCid${percentPart} <span class="status-mono">-··· ·--· --</span>`;
+          const core = `MCid${percentPart} -··· ·--· --`;
           return percent === 0 ? `<span class="status-strike">${core}</span>` : core;
         }
         const percent = customPercent(bpmVoiceAdjust);
@@ -1556,7 +1556,7 @@
         if (second < 55) {
           const percent = customPercent(rwmAdjustments.morse);
           const percentPart = percent === 100 || percent === 0 ? '' : statusSubPercent(percent);
-          const core = `MCid${percentPart} <span class="status-mono">·-· ·-- --</span>`;
+          const core = `MCid${percentPart} ·-· ·-- --`;
           html = percent === 0 ? `<span class="status-strike">${core}</span>` : core;
         } else {
           html = '∅';
