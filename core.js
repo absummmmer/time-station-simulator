@@ -1880,7 +1880,9 @@
         toggle.setAttribute('aria-expanded', 'false');
       });
       mixer.classList.toggle('zen-hidden', paused);
-      statusBar.classList.toggle('zen-hidden', paused);
+      // Keep the clock calibration control and UT1 readout visible even when
+      // Zen is entered muted, so the fullscreen clock is not context-free.
+      statusBar.classList.remove('zen-hidden');
       mixer.classList.toggle('zen-stations', !paused);
       updateZenStationVisibility();
     }
@@ -2125,11 +2127,14 @@
 
     function updateZenOffsetBadge() {
       const badge = getUi('zen_offset_badge');
+      const statusBar = getUi('status_bar');
       if (!badge) return;
       const label = formatGlobalOffsetLabel(GLOBAL_OFFSET_MINUTES);
-      // While playing at a non-zero master volume, the normal status bar is
-      // still visible. The badge fills in when Zen is effectively silent.
-      if (!zenModeActive || (isRunning && masterVolume > 0) || !label) {
+      // In Zen the status bar remains visible, including the muted state, so
+      // the offset indicator is already present there. The standalone badge
+      // is only needed if another layout mode hides the status bar.
+      const statusBarVisible = !!statusBar && !statusBar.classList.contains('zen-hidden');
+      if (!zenModeActive || statusBarVisible || !label) {
         badge.classList.add('hidden');
         return;
       }
