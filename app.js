@@ -796,7 +796,7 @@
     // audio scheduler re-anchors itself. AUTO is the hard gate for all
     // automatic backend requests: when it is off, only warn.
     const RESUME_SYNC_MIN_HIDDEN_MS = 15000;
-    const RESUME_SYNC_JUMP_MS = 80;
+    const RESUME_SYNC_JUMP_MS = 30;
     let resumeHiddenWallMs = 0;
     let resumeHiddenMonoMs = 0;
     let resumeSyncRetryTimer = null;
