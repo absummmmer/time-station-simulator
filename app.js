@@ -796,7 +796,7 @@
     // audio scheduler re-anchors itself. AUTO is the hard gate for all
     // automatic backend requests: when it is off, only warn.
     const RESUME_SYNC_MIN_HIDDEN_MS = 15000;
-    const RESUME_SYNC_JUMP_MS = 30;
+    const RESUME_SYNC_JUMP_MS = 80;
     let resumeHiddenWallMs = 0;
     let resumeHiddenMonoMs = 0;
     let resumeSyncRetryTimer = null;
@@ -842,11 +842,13 @@
       resumeHiddenMonoMs = 0;
       const hiddenMs = Math.max(wallDelta, monoDelta);
       const clockResidual = Math.abs(wallDelta - monoDelta);
-      // Hiding alone does not invalidate the offset: while the page is hidden
-      // the monotonic and wall clocks normally advance together. Only a real
-      // wall-clock step (residual) needs an immediate resume sync; ordinary
-      // oscillator drift is handled by the normal AUTO cadence.
-      if (hiddenMs < RESUME_SYNC_MIN_HIDDEN_MS || clockResidual < RESUME_SYNC_JUMP_MS) {
+      // Hiding alone does not invalidate the offset. Require both clocks to
+      // have advanced, and only then treat a residual as a wall-clock step.
+      // If performance.now() was frozen while hidden, the residual is really
+      // "frozen monotonic clock", not evidence of a UTC step.
+      if (hiddenMs < RESUME_SYNC_MIN_HIDDEN_MS
+        || monoDelta < RESUME_SYNC_MIN_HIDDEN_MS
+        || clockResidual < RESUME_SYNC_JUMP_MS) {
         return false;
       }
       console.info(`Resume clock check: hidden=${Math.round(hiddenMs)}ms residual=${Math.round(clockResidual)}ms`);
