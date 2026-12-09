@@ -842,7 +842,13 @@
       resumeHiddenMonoMs = 0;
       const hiddenMs = Math.max(wallDelta, monoDelta);
       const clockResidual = Math.abs(wallDelta - monoDelta);
-      if (hiddenMs < RESUME_SYNC_MIN_HIDDEN_MS && clockResidual < RESUME_SYNC_JUMP_MS) return false;
+      // Hiding alone does not invalidate the offset: while the page is hidden
+      // the monotonic and wall clocks normally advance together. Only a real
+      // wall-clock step (residual) needs an immediate resume sync; ordinary
+      // oscillator drift is handled by the normal AUTO cadence.
+      if (hiddenMs < RESUME_SYNC_MIN_HIDDEN_MS || clockResidual < RESUME_SYNC_JUMP_MS) {
+        return false;
+      }
       console.info(`Resume clock check: hidden=${Math.round(hiddenMs)}ms residual=${Math.round(clockResidual)}ms`);
       triggerResumeSync();
       return true;
