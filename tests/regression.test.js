@@ -331,6 +331,10 @@ function json(value) {
     -300, 321.2, 95, { suspicious: true, baseline: { uncertainty: 10 } })`);
   check('manual retry confirms a consistent real jump',
     confirmsRealJump && !rejectsUnrelated, JSON.stringify({ confirmsRealJump, rejectsUnrelated }));
+  const heldStatusText = window.eval('syncHeldStatusText(-688.2, -354.7, ["jump"])');
+  check('held status line exposes candidate and current offset',
+    heldStatusText.includes('cand -688.2ms') && heldStatusText.includes('cur -354.7ms')
+      && heldStatusText.includes('jump'), heldStatusText);
   window.eval('openSyncAuditLog()');
   check('sync status has no redundant tooltip', !q('sync_error').hasAttribute('title'));
   window.eval('setClockWarningHeld(true); setClockWarningVisible(true);');

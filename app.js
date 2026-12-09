@@ -366,7 +366,7 @@
     const SYNC_HOLD_MIN_UNCERTAINTY_MS = 50;
     const SYNC_HOLD_MIN_JUMP_MS = 80;
     const SYNC_HOLD_CONFIRM_DELAY_MS = 2600;
-    const SYNC_HOLD_MAX_ATTEMPTS = 2;
+    const SYNC_HOLD_MAX_ATTEMPTS = 4;
     const SYNC_HELD_SESSION_KEY = 'bpm_sync_held_pending_v1';
     const SYNC_HELD_TTL_MS = 10 * 60 * 1000;
 
@@ -422,6 +422,17 @@
       const nearCurrent = Math.abs(candidateOffsetMs - currentOffsetMs)
         <= Math.max(25, 2 * assessment.baseline.uncertainty);
       return agrees || nearCurrent || !assessment.suspicious;
+    }
+
+    function formatSyncMs(valueMs) {
+      const value = Number(valueMs);
+      if (!Number.isFinite(value)) return '—';
+      return `${value > 0 ? '+' : ''}${value.toFixed(1)}ms`;
+    }
+
+    function syncHeldStatusText(candidateOffsetMs, currentOffsetMs, reasons) {
+      const why = Array.isArray(reasons) && reasons.length ? reasons.join(',') : 'confirmation';
+      return `HELD cand ${formatSyncMs(candidateOffsetMs)} · cur ${formatSyncMs(currentOffsetMs)} · ${why}`;
     }
 
     function saveHeldState() {
@@ -593,18 +604,27 @@
 
         if (holdNow) {
           const holdReasons = assessment.reasons.length ? assessment.reasons : ['confirmation'];
-          if (!priorHold) {
-            syncController.heldCandidate = {
-              at: auditStartedAtIso,
-              candidateOffsetMs: candidateOffset,
-              uncertaintyMs: errorMs,
-              spreadMs: spread,
-              reasons: holdReasons,
-            };
-          }
+          // A rejected jump must not freeze the first (possibly bad) sample
+          // forever. Replace the held candidate with the latest one; the next
+          // agreeing sync can then confirm it instead of needing a manual
+          // offset edit.
+          syncController.heldCandidate = {
+            at: auditStartedAtIso,
+            candidateOffsetMs: candidateOffset,
+            uncertaintyMs: errorMs,
+            spreadMs: spread,
+            reasons: holdReasons,
+          };
           syncController.heldAttempts += 1;
+          const heldText = syncHeldStatusText(candidateOffset, auditOffsetBefore, holdReasons);
           setClockWarningVisible(true);
-          setClockWarningHeld(true, syncController.heldAttempts >= SYNC_HOLD_MAX_ATTEMPTS);
+          setClockWarningHeld(
+            true,
+            syncController.heldAttempts >= SYNC_HOLD_MAX_ATTEMPTS,
+            `${heldText}; waiting for an agreeing retry`,
+          );
+          syncError.textContent = heldText;
+          syncError.classList.add('text-yellow-400');
           saveHeldState();
           recordSyncAudit({
             at: auditStartedAtIso,
@@ -741,17 +761,18 @@
       const el = document.getElementById('clock_warning');
       if (el) el.classList.toggle('hidden', !visible);
     }
-    function setClockWarningHeld(held, needsIntervention = false) {
+    function setClockWarningHeld(held, needsIntervention = false, detail = '') {
       clockWarningHeld = held;
       const el = document.getElementById('clock_warning');
       if (!el) return;
       el.classList.toggle('clock-warning-held', held);
       el.classList.toggle('clock-warning-action', held && needsIntervention);
       el.textContent = held && needsIntervention ? '⍻' : '⚠';
+      el.title = held ? detail : '';
       el.setAttribute('aria-label', held
         ? (needsIntervention
-          ? 'Sync retries did not resolve; open clock calibration to retry'
-          : 'Sync held for confirmation; open clock calibration')
+          ? `Sync retries did not resolve; ${detail || 'open clock calibration to retry'}`
+          : `Sync held for confirmation; ${detail || 'open clock calibration'}`)
         : 'Clock may be out of sync; click to dismiss');
     }
     function markClockUncertain() {
