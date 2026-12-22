@@ -2425,7 +2425,7 @@ html, body {
 
       const apply = () => {
         const delays = enabled && lastConfirmedState
-          ? lastConfirmedState.absolute
+          ? lastConfirmedState.relative
           : zeroDelays;
         if (typeof NextAudio !== 'undefined'
           && typeof NextAudio.applyPropagationDelays === 'function') {

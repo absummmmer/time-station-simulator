@@ -568,25 +568,20 @@ the sprite, so the final pulse level does not change with the station-ID volume.
   The delay uses one muted blue-grey color and right alignment. Clicking a delay
   value (or focusing it and pressing Enter/Space) opens the propagation settings
   tab. With a reference station selected, that station's delay is struck through
-  as a visual marker; all stations are still played with their absolute delays.
-- The `—/BPM/WWV/WWVH/RWM` selector left of 📌 chooses a reference marker.
-  Station labels and playback both use absolute path delay; the reference no
-  longer subtracts its own delay from the other stations.
+  to show it is not applied as an additional relative delay.
+- The `—/BPM/WWV/WWVH/RWM` selector left of 📌 chooses a reference station.
+  Station labels always show absolute path delay; the reference only changes the
+  relative delay used for playback.
 - Simplified path model: ground wave up to 2000 km with a smooth 2000–2600 km
   transition; 3500 km per F2 hop with a 300 km virtual height, accumulated as
   hypotenuse length and continuously interpolated. RTW echoes are not modeled.
-- Every station plays after its own absolute path delay. This uses a fixed
-  100 ms pre-roll: station events are generated 100 ms early and each station's
-  DelayNode adds the pre-roll plus that station's absolute path delay. With
-  propagation off, all stations add back only the 100 ms pre-roll and no path
-  delay is applied.
-- If the audio was calibrated while the reference station's path delay was
-  canceled, preserve the old calibrated reference timing by adding the reference
-  station's path delay at the calibration point to the base audio compensation
-  (or the active device's extra compensation). The page does not store the
-  calibration position or add this value automatically. The manually added
-  compensation also applies when path delay is switched off, so subtract it
-  again for un-delayed operation.
+- With a reference selected, its own signal timing stays unchanged; nearer
+  stations play earlier by the negative relative offset, and farther stations
+  play later. This uses a fixed 100 ms pre-roll: station events are generated
+  100 ms early and each station's DelayNode adds the pre-roll back. The reference
+  adds back the full 100 ms; a nearer station adds back less, so no negative Web
+  Audio delay is needed. With propagation off, all stations add back the
+  full 100 ms and absolute timing is unchanged.
 
 ## 6. Transmission schedules
 
