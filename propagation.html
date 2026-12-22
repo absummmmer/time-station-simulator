@@ -406,20 +406,13 @@
       models[key] = model;
     }
     const reference = referenceKey || null;
-    const referenceDelay = reference ? absolute[reference] : 0;
-    const relative = {};
-    for (const key of STATION_KEYS) {
-      relative[key] = reference ? absolute[key] - referenceDelay : absolute[key];
-    }
-    let base = 0;
-    if (reference) {
-      const minimum = Math.min(...Object.values(relative));
-      base = Math.max(0, -minimum);
-    }
-    const audio = {};
-    for (const key of STATION_KEYS) {
-      audio[key] = Math.max(0, relative[key] + base);
-    }
+    // Playback now uses the absolute path delay for every station. The
+    // reference is a visual marker only: it no longer subtracts its own path
+    // delay from the other stations. Keep the legacy fields populated with
+    // absolute values so all consumers agree.
+    const relative = { ...absolute };
+    const base = 0;
+    const audio = { ...absolute };
     return { absolute, relative, audio, base, reference, models, source };
   }
 
